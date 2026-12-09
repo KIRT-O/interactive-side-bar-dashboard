@@ -1,0 +1,520 @@
+from collections.abc import Callable
+
+from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QRectF, QSize, Qt
+from PySide6.QtGui import (
+    QColor,
+    QIcon,
+    QMouseEvent,
+    QPainter,
+    QPaintEvent,
+    QPainterPath,
+    QPen,
+    QPixmap,
+    QRadialGradient,
+)
+from PySide6.QtWidgets import (
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QLayout,
+    QSizePolicy,
+    QStackedWidget,
+    QVBoxLayout,
+    QWidget,
+)
+
+from src.app._SidebarDragHandle import _SidebarDragHandle
+from src.components.AnimatedIconButton import AnimatedIconButton
+from src.components.SettingsPage import SettingsPage
+from src.services.ThemeService import ThemeService
+from src.services.motion import hover_animations_enabled
+
+
+# Builds the rounded navigation rail and its placeholder page panel.
+class Sidebar(QWidget):
+    _RAIL_WIDTH = 48
+    _EXPANDED_RAIL_WIDTH = 160
+    _PAGE_PANEL_WIDTH = 320
+    _PAGE_DEFINITIONS = (
+        (
+            "home",
+            "Home",
+            "Your home dashboard will appear here.",
+        ),
+        (
+            "development",
+            "Development",
+            "Your development tools will appear here.",
+        ),
+        (
+            "gaming",
+            "Gaming",
+            "Your gaming dashboard will appear here.",
+        ),
+        (
+            "productivity",
+            "Productivity",
+            "Your productivity tools will appear here.",
+        ),
+        (
+            "settings",
+            "Settings",
+            "Choose a neon accent theme.",
+        ),
+    )
+
+    def __init__(
+        self,
+        move_window: Callable[[QPoint], None],
+        finish_drag: Callable[[], None],
+        set_window_width: Callable[
+            [int, Callable[[], None] | None, bool], None
+        ],
+        theme_service: ThemeService,
+        settings_page: SettingsPage,
+        parent: QWidget,
+    ) -> None:
+        super().__init__(parent)
+        self.setObjectName("sidebarSurface")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self._set_window_width = set_window_width
+        self._theme_service = theme_service
+        self._settings_page = settings_page
+        self._navigation_expanded = False
+        self._active_page: str | None = None
+        self._hover_effects_enabled = hover_animations_enabled()
+        self._page_buttons: dict[str, AnimatedIconButton] = {}
+        self._pages: dict[str, QWidget] = {}
+        self._spotlight_position: QPoint | None = None
+        self._spotlight_color = theme_service.accent_color
+
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+        layout.setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
+
+        self._activity_bar = QFrame(self)
+        self._activity_bar.setObjectName("activityBar")
+        self._activity_bar.setFixedWidth(self._RAIL_WIDTH)
+        activity_layout = QVBoxLayout(self._activity_bar)
+        activity_layout.setContentsMargins(2, 8, 2, 8)
+        activity_layout.setSpacing(4)
+        activity_layout.setAlignment(Qt.AlignmentFlag.AlignTop)
+
+        drag_handle = _SidebarDragHandle(
+            move_window, finish_drag, self._activity_bar
+        )
+        drag_handle.setObjectName("dragHandle")
+        drag_handle.setAccessibleName("Move sidebar")
+        drag_handle.setToolTip("Drag to move sidebar")
+        drag_handle.setFixedHeight(18)
+        activity_layout.addWidget(drag_handle)
+
+        self._navigation_toggle = AnimatedIconButton(
+            QSize(18, 18), self._activity_bar
+        )
+        self._navigation_toggle.setObjectName("navigationToggle")
+        self._navigation_toggle.setProperty(
+            "hoverEffectsEnabled", self._hover_effects_enabled
+        )
+        self._navigation_toggle.setFixedSize(28, 28)
+        self._navigation_toggle.setToolTip("Expand navigation")
+        self._navigation_toggle.setAccessibleName("Expand page navigation")
+        self._navigation_toggle.setIcon(
+            self._create_navigation_toggle_icon(pointing_left=False)
+        )
+        self._navigation_toggle.clicked.connect(self._toggle_navigation)
+        toggle_layout = QHBoxLayout()
+        toggle_layout.setContentsMargins(0, 0, 0, 0)
+        toggle_layout.addStretch(1)
+        toggle_layout.addWidget(self._navigation_toggle)
+        activity_layout.addLayout(toggle_layout)
+
+        self._section_title = QLabel("Pages", self._activity_bar)
+        self._section_title.setObjectName("navigationSectionTitle")
+        self._section_title.hide()
+        activity_layout.addWidget(self._section_title)
+
+        for page_key, label, _description in self._PAGE_DEFINITIONS[:-1]:
+            button = self._create_page_button(page_key, label)
+            activity_layout.addWidget(button)
+
+        activity_layout.addStretch(1)
+        settings_key, settings_label, _ = self._PAGE_DEFINITIONS[-1]
+        activity_layout.addWidget(
+            self._create_page_button(settings_key, settings_label)
+        )
+
+        self._page_panel = QFrame(self)
+        self._page_panel.setObjectName("pagePanel")
+        self._page_panel.setMinimumWidth(0)
+        self._page_panel.setMaximumWidth(self._PAGE_PANEL_WIDTH)
+        self._page_panel.setSizePolicy(
+            QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Expanding
+        )
+        page_layout = QVBoxLayout(self._page_panel)
+        page_layout.setContentsMargins(0, 0, 0, 0)
+        page_layout.setSpacing(0)
+
+        page_header = _SidebarDragHandle(
+            move_window, finish_drag, self._page_panel
+        )
+        page_header.setObjectName("pageDragHandle")
+        page_header.setAccessibleName("Move sidebar")
+        page_header.setToolTip("Drag to move sidebar")
+        page_header.setFixedHeight(22)
+        header_layout = QHBoxLayout(page_header)
+        header_layout.setContentsMargins(24, 0, 24, 0)
+        self._page_title = QLabel()
+        self._page_title.setObjectName("pageTitle")
+        self._page_title.setAttribute(
+            Qt.WidgetAttribute.WA_TransparentForMouseEvents
+        )
+        header_layout.addWidget(self._page_title)
+        page_layout.addWidget(page_header)
+
+        self._page_stack = QStackedWidget(self._page_panel)
+        self._page_stack.setObjectName("pageStack")
+        for page_key, label, description in self._PAGE_DEFINITIONS:
+            page = (
+                settings_page
+                if page_key == "settings"
+                else self._create_page(page_key, description)
+            )
+            self._pages[page_key] = page
+            self._page_stack.addWidget(page)
+        page_layout.addWidget(self._page_stack)
+
+        self._page_panel.hide()
+        layout.addWidget(self._activity_bar)
+        layout.addWidget(self._page_panel)
+        theme_service.theme_changed.connect(self._update_theme)
+        self.setMouseTracking(True)
+        for child in self.findChildren(QWidget):
+            child.setMouseTracking(True)
+            child.installEventFilter(self)
+
+    def _create_page_button(
+        self, page_key: str, label: str
+    ) -> AnimatedIconButton:
+        button = AnimatedIconButton(QSize(24, 24), self._activity_bar)
+        button.setObjectName(
+            "homeButton" if page_key == "home" else f"{page_key}Button"
+        )
+        button.setProperty("hoverEffectsEnabled", self._hover_effects_enabled)
+        button.setCheckable(True)
+        button.setFixedSize(self._RAIL_WIDTH - 4, 44)
+        button.setAccessibleName(f"Open {label} page")
+        button.setToolTip(label)
+        button.setIcon(self._create_page_icon(page_key))
+        button.clicked.connect(
+            lambda checked, key=page_key, source=button: self._select_page(
+                key, checked, source
+            )
+        )
+        self._page_buttons[page_key] = button
+        return button
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if (
+            event.type() == QEvent.Type.MouseMove
+            and isinstance(event, QMouseEvent)
+        ):
+            self._set_spotlight_position(
+                event.globalPosition().toPoint()
+            )
+        return super().eventFilter(watched, event)
+
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:
+        self._set_spotlight_position(event.globalPosition().toPoint())
+        super().mouseMoveEvent(event)
+
+    def leaveEvent(self, event: QEvent) -> None:
+        self._spotlight_position = None
+        self.update()
+        super().leaveEvent(event)
+
+    # Keep the glow inside the sidebar even during captured pointer movement.
+    def _set_spotlight_position(self, global_position: QPoint) -> None:
+        local_position = self.mapFromGlobal(global_position)
+        self._spotlight_position = (
+            local_position if self.rect().contains(local_position) else None
+        )
+        self.update()
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        super().paintEvent(event)
+        if self._spotlight_position is None:
+            return
+
+        clip = QPainterPath()
+        clip.addRoundedRect(QRectF(self.rect()), 24, 24)
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setClipPath(clip)
+        painter.setCompositionMode(
+            QPainter.CompositionMode.CompositionMode_Screen
+        )
+        glow = QRadialGradient(QPointF(self._spotlight_position), 180)
+        center = QColor(self._spotlight_color)
+        center.setAlpha(24)
+        edge = QColor(self._spotlight_color)
+        edge.setAlpha(0)
+        glow.setColorAt(0, center)
+        glow.setColorAt(
+            0.55,
+            QColor(center.red(), center.green(), center.blue(), 10),
+        )
+        glow.setColorAt(1, edge)
+        painter.fillRect(QRectF(self.rect()), glow)
+
+    def _update_theme(self, _theme_key: str) -> None:
+        self._spotlight_color = self._theme_service.accent_color
+        for page_key, button in self._page_buttons.items():
+            button.setIcon(self._create_page_icon(page_key))
+        self._navigation_toggle.setIcon(
+            self._create_navigation_toggle_icon(
+                pointing_left=self._navigation_expanded
+            )
+        )
+        self.update()
+
+    def _create_page(self, page_key: str, description: str) -> QFrame:
+        page = QFrame()
+        page.setObjectName(f"{page_key}Page")
+        page_layout = QVBoxLayout(page)
+        page_layout.setContentsMargins(24, 20, 24, 24)
+        page_layout.setSpacing(12)
+        page_layout.setAlignment(Qt.AlignmentFlag.AlignTop)
+
+        placeholder = QLabel(description)
+        placeholder.setObjectName("pagePlaceholder")
+        placeholder.setWordWrap(True)
+        page_layout.addWidget(placeholder)
+        return page
+
+    # Draws consistent, replaceable page icons until final assets are added.
+    def _create_page_icon(self, page_key: str) -> QIcon:
+        icon = QIcon()
+        icon.addPixmap(
+            self._draw_page_icon(page_key, self._theme_service.icon_color)
+        )
+        icon.addPixmap(
+            self._draw_page_icon(
+                page_key, self._theme_service.active_icon_color
+            ),
+            QIcon.Mode.Selected,
+        )
+        return icon
+
+    def _create_navigation_toggle_icon(
+        self, pointing_left: bool
+    ) -> QIcon:
+        icon = QIcon()
+        icon.addPixmap(
+            self._draw_navigation_toggle_icon(
+                pointing_left, self._theme_service.icon_color
+            ),
+            QIcon.Mode.Normal,
+        )
+        icon.addPixmap(
+            self._draw_navigation_toggle_icon(
+                pointing_left, self._theme_service.active_icon_color
+            ),
+            QIcon.Mode.Active,
+        )
+        return icon
+
+    def _draw_navigation_toggle_icon(
+        self,
+        pointing_left: bool,
+        color: QColor,
+    ) -> QPixmap:
+        pixmap = QPixmap(18, 18)
+        pixmap.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(pixmap)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(
+            QPen(
+                color,
+                1.8,
+                Qt.PenStyle.SolidLine,
+                Qt.PenCapStyle.RoundCap,
+                Qt.PenJoinStyle.RoundJoin,
+            )
+        )
+
+        path = QPainterPath()
+        if pointing_left:
+            path.moveTo(14, 9)
+            path.lineTo(5, 9)
+            path.lineTo(9, 5)
+            path.moveTo(5, 9)
+            path.lineTo(9, 13)
+        else:
+            path.moveTo(4, 9)
+            path.lineTo(13, 9)
+            path.lineTo(9, 5)
+            path.moveTo(13, 9)
+            path.lineTo(9, 13)
+        painter.drawPath(path)
+        painter.end()
+        return pixmap
+
+    @staticmethod
+    def _draw_page_icon(page_key: str, color: QColor) -> QPixmap:
+        pixmap = QPixmap(24, 24)
+        pixmap.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(pixmap)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(
+            QPen(
+                color,
+                1.8,
+                Qt.PenStyle.SolidLine,
+                Qt.PenCapStyle.RoundCap,
+                Qt.PenJoinStyle.RoundJoin,
+            )
+        )
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+
+        if page_key == "home":
+            path = QPainterPath()
+            path.moveTo(3, 11)
+            path.lineTo(12, 3)
+            path.lineTo(21, 11)
+            path.moveTo(5.5, 9.5)
+            path.lineTo(5.5, 20)
+            path.lineTo(18.5, 20)
+            path.lineTo(18.5, 9.5)
+            painter.drawPath(path)
+            painter.drawLine(10, 20, 10, 14)
+            painter.drawLine(10, 14, 14, 14)
+            painter.drawLine(14, 14, 14, 20)
+        elif page_key == "development":
+            painter.drawRoundedRect(QRectF(3, 4, 18, 13), 2, 2)
+            painter.drawLine(12, 17, 12, 20)
+            painter.drawLine(8, 21, 16, 21)
+        elif page_key == "gaming":
+            path = QPainterPath()
+            path.moveTo(7, 7)
+            path.lineTo(17, 7)
+            path.cubicTo(19, 7, 20.5, 9, 21, 11)
+            path.lineTo(22, 17)
+            path.cubicTo(22.5, 19.5, 20, 20.5, 18, 19)
+            path.lineTo(15.5, 16.5)
+            path.lineTo(8.5, 16.5)
+            path.lineTo(6, 19)
+            path.cubicTo(4, 20.5, 1.5, 19.5, 2, 17)
+            path.lineTo(3, 11)
+            path.cubicTo(3.5, 9, 5, 7, 7, 7)
+            path.closeSubpath()
+            painter.drawPath(path)
+            painter.drawLine(5.5, 12, 9.5, 12)
+            painter.drawLine(7.5, 10, 7.5, 14)
+            painter.drawEllipse(QRectF(14, 10, 2, 2))
+            painter.drawEllipse(QRectF(17, 12, 2, 2))
+        elif page_key == "productivity":
+            path = QPainterPath()
+            path.moveTo(6, 3)
+            path.lineTo(15, 3)
+            path.lineTo(19, 7)
+            path.lineTo(19, 21)
+            path.lineTo(6, 21)
+            path.closeSubpath()
+            path.moveTo(15, 3)
+            path.lineTo(15, 7)
+            path.lineTo(19, 7)
+            painter.drawPath(path)
+            painter.drawLine(9, 11, 16, 11)
+            painter.drawLine(9, 14, 16, 14)
+            painter.drawLine(9, 17, 16, 17)
+        elif page_key == "settings":
+            painter.drawEllipse(QRectF(6, 6, 12, 12))
+            painter.drawEllipse(QRectF(10, 10, 4, 4))
+            for angle in range(0, 360, 45):
+                painter.save()
+                painter.translate(12, 12)
+                painter.rotate(angle)
+                painter.drawLine(0, -7, 0, -10)
+                painter.restore()
+
+        painter.end()
+        return pixmap
+
+    def _toggle_navigation(self, _checked: bool = False) -> None:
+        self._navigation_expanded = not self._navigation_expanded
+        expanded = self._navigation_expanded
+        self._activity_bar.setFixedWidth(
+            self._EXPANDED_RAIL_WIDTH if expanded else self._RAIL_WIDTH
+        )
+        self._section_title.setVisible(expanded)
+
+        for page_key, label, _description in self._PAGE_DEFINITIONS:
+            button = self._page_buttons[page_key]
+            button.setText(label if expanded else "")
+            button.setFixedWidth(
+                self._EXPANDED_RAIL_WIDTH - 16
+                if expanded
+                else self._RAIL_WIDTH - 4
+            )
+
+        self._navigation_toggle.setIcon(
+            self._create_navigation_toggle_icon(pointing_left=expanded)
+        )
+        accessible_action = "Collapse" if expanded else "Expand"
+        self._navigation_toggle.setAccessibleName(
+            f"{accessible_action} page navigation"
+        )
+        self._navigation_toggle.setToolTip(f"{accessible_action} navigation")
+        self._update_window_width(
+            animate=not self._navigation_toggle.keyboard_activation
+        )
+
+    def _select_page(
+        self,
+        page_key: str,
+        selected: bool,
+        source: AnimatedIconButton,
+    ) -> None:
+        for other_button in self._page_buttons.values():
+            if other_button is not source:
+                other_button.setChecked(False)
+                other_button.setAccessibleName(
+                    f"Open {other_button.toolTip()} page"
+                )
+
+        page_label = source.toolTip()
+        source.setAccessibleName(
+            f"{'Close' if selected else 'Open'} {page_label} page"
+        )
+        if selected:
+            self._active_page = page_key
+            self._page_title.setText(page_label)
+            self._page_stack.setCurrentWidget(self._pages[page_key])
+        elif self._active_page == page_key:
+            self._active_page = None
+
+        self._update_window_width(animate=not source.keyboard_activation)
+
+    def _update_window_width(self, animate: bool) -> None:
+        rail_width = (
+            self._EXPANDED_RAIL_WIDTH
+            if self._navigation_expanded
+            else self._RAIL_WIDTH
+        )
+        page_is_open = self._active_page is not None
+        target_width = rail_width + (
+            self._PAGE_PANEL_WIDTH if page_is_open else 0
+        )
+
+        if page_is_open:
+            self._page_panel.show()
+            on_finished = None
+        elif animate and not self._page_panel.isHidden():
+            on_finished = self._page_panel.hide
+        else:
+            self._page_panel.hide()
+            on_finished = None
+
+        self._set_window_width(target_width, on_finished, animate)
