@@ -1,4 +1,4 @@
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 
 from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QRectF, QSize, Qt
 from PySide6.QtGui import (
@@ -25,7 +25,6 @@ from PySide6.QtWidgets import (
 
 from src.app._SidebarDragHandle import _SidebarDragHandle
 from src.components.AnimatedIconButton import AnimatedIconButton
-from src.components.SettingsPage import SettingsPage
 from src.services.ThemeService import ThemeService
 from src.services.motion import hover_animations_enabled
 
@@ -36,31 +35,11 @@ class Sidebar(QWidget):
     _EXPANDED_RAIL_WIDTH = 160
     _PAGE_PANEL_WIDTH = 320
     _PAGE_DEFINITIONS = (
-        (
-            "home",
-            "Home",
-            "Your home dashboard will appear here.",
-        ),
-        (
-            "development",
-            "Development",
-            "Your development tools will appear here.",
-        ),
-        (
-            "gaming",
-            "Gaming",
-            "Your gaming dashboard will appear here.",
-        ),
-        (
-            "productivity",
-            "Productivity",
-            "Your productivity tools will appear here.",
-        ),
-        (
-            "settings",
-            "Settings",
-            "Choose a neon accent theme.",
-        ),
+        ("home", "Home"),
+        ("development", "Development"),
+        ("gaming", "Gaming"),
+        ("productivity", "Productivity"),
+        ("settings", "Settings"),
     )
 
     def __init__(
@@ -71,7 +50,7 @@ class Sidebar(QWidget):
             [int, Callable[[], None] | None, bool], None
         ],
         theme_service: ThemeService,
-        settings_page: SettingsPage,
+        pages: Mapping[str, QWidget],
         parent: QWidget,
     ) -> None:
         super().__init__(parent)
@@ -79,12 +58,11 @@ class Sidebar(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self._set_window_width = set_window_width
         self._theme_service = theme_service
-        self._settings_page = settings_page
         self._navigation_expanded = False
         self._active_page: str | None = None
         self._hover_effects_enabled = hover_animations_enabled()
         self._page_buttons: dict[str, AnimatedIconButton] = {}
-        self._pages: dict[str, QWidget] = {}
+        self._pages = dict(pages)
         self._spotlight_position: QPoint | None = None
         self._spotlight_color = theme_service.accent_color
 
@@ -135,12 +113,12 @@ class Sidebar(QWidget):
         self._section_title.hide()
         activity_layout.addWidget(self._section_title)
 
-        for page_key, label, _description in self._PAGE_DEFINITIONS[:-1]:
+        for page_key, label in self._PAGE_DEFINITIONS[:-1]:
             button = self._create_page_button(page_key, label)
             activity_layout.addWidget(button)
 
         activity_layout.addStretch(1)
-        settings_key, settings_label, _ = self._PAGE_DEFINITIONS[-1]
+        settings_key, settings_label = self._PAGE_DEFINITIONS[-1]
         activity_layout.addWidget(
             self._create_page_button(settings_key, settings_label)
         )
@@ -175,14 +153,8 @@ class Sidebar(QWidget):
 
         self._page_stack = QStackedWidget(self._page_panel)
         self._page_stack.setObjectName("pageStack")
-        for page_key, label, description in self._PAGE_DEFINITIONS:
-            page = (
-                settings_page
-                if page_key == "settings"
-                else self._create_page(page_key, description)
-            )
-            self._pages[page_key] = page
-            self._page_stack.addWidget(page)
+        for page_key, _label in self._PAGE_DEFINITIONS:
+            self._page_stack.addWidget(self._pages[page_key])
         page_layout.addWidget(self._page_stack)
 
         self._page_panel.hide()
@@ -278,20 +250,6 @@ class Sidebar(QWidget):
             )
         )
         self.update()
-
-    def _create_page(self, page_key: str, description: str) -> QFrame:
-        page = QFrame()
-        page.setObjectName(f"{page_key}Page")
-        page_layout = QVBoxLayout(page)
-        page_layout.setContentsMargins(24, 20, 24, 24)
-        page_layout.setSpacing(12)
-        page_layout.setAlignment(Qt.AlignmentFlag.AlignTop)
-
-        placeholder = QLabel(description)
-        placeholder.setObjectName("pagePlaceholder")
-        placeholder.setWordWrap(True)
-        page_layout.addWidget(placeholder)
-        return page
 
     # Draws consistent, replaceable page icons until final assets are added.
     def _create_page_icon(self, page_key: str) -> QIcon:
@@ -450,7 +408,7 @@ class Sidebar(QWidget):
         )
         self._section_title.setVisible(expanded)
 
-        for page_key, label, _description in self._PAGE_DEFINITIONS:
+        for page_key, label in self._PAGE_DEFINITIONS:
             button = self._page_buttons[page_key]
             button.setText(label if expanded else "")
             button.setFixedWidth(

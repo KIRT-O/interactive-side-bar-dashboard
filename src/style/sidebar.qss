@@ -156,4 +156,255 @@ QRadioButton::indicator {
     background-color: transparent;
 }
 
+QWidget[floatingToolWindow="true"] {
+    background-color: rgba(@SURFACE_RGB@, @SURFACE_ALPHA@);
+    border: 1px solid rgba(@ACCENT_RGB@, 70);
+    border-radius: 24px;
+    color: @TEXT_PRIMARY@;
+    font-size: 13px;
+}
+
+QWidget#floatingToolContent,
+QWidget#monitorContent,
+QFrame#floatingToolHeader,
+QFrame#monitorHeader,
+QWidget#metricsGrid {
+    background-color: transparent;
+    border: none;
+}
+
+QLabel#floatingToolEyebrow,
+QLabel#monitorEyebrow {
+    color: @ACCENT@;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+}
+
+QLabel#floatingToolTitle,
+QLabel#monitorTitle {
+    color: @TEXT_HEADING@;
+    font-size: 29px;
+    font-weight: 700;
+}
+
+QLabel#floatingToolStatus,
+QLabel#monitorLiveStatus {
+    background-color: rgba(@ACCENT_RGB@, 20);
+    border: 1px solid rgba(@ACCENT_RGB@, 70);
+    border-radius: 11px;
+    color: @ACCENT@;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 8px 10px;
+}
+
+QPushButton#floatingToolCloseButton,
+QPushButton#monitorCloseButton {
+    background-color: rgba(@ACCENT_RGB@, 18);
+    border: 1px solid rgba(@ACCENT_RGB@, 65);
+    border-radius: 12px;
+    color: @TEXT_PRIMARY@;
+    font-size: 19px;
+    font-weight: 600;
+    min-width: 36px;
+    max-width: 36px;
+    min-height: 36px;
+    max-height: 36px;
+    padding: 0;
+}
+
+QPushButton#floatingToolCloseButton:hover,
+QPushButton#monitorCloseButton:hover {
+    background-color: @ACCENT_HOVER@;
+    border-color: @ACCENT@;
+}
+
+QPushButton#floatingToolCloseButton:pressed,
+QPushButton#monitorCloseButton:pressed {
+    background-color: @ACCENT_SURFACE@;
+}
+
+QPushButton#floatingToolCloseButton:focus,
+QPushButton#monitorCloseButton:focus {
+    border-color: @ACCENT@;
+}
+
+QScrollArea#metricsScroll {
+    background-color: transparent;
+    border: none;
+}
+
+QFrame#metricCard {
+    background-color: rgba(18, 23, 39, 200);
+    border: 1px solid rgba(@ACCENT_RGB@, 38);
+    border-radius: 18px;
+}
+
+QLabel#metricCardEyebrow {
+    color: @TEXT_SECONDARY@;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 1.1px;
+}
+
+QLabel#metricCardTitle {
+    color: @TEXT_HEADING@;
+    font-size: 18px;
+    font-weight: 650;
+}
+
+QLabel#metricCardState {
+    background-color: rgba(@ACCENT_RGB@, 18);
+    border-radius: 7px;
+    color: @ACCENT@;
+    font-size: 8px;
+    font-weight: 700;
+    padding: 3px 7px;
+}
+
+QLabel#metricCardState[available="false"] {
+    background-color: rgba(156, 170, 189, 24);
+    color: @TEXT_SECONDARY@;
+}
+
+QLabel#metricLabel,
+QLabel#metricHint,
+QLabel#monitorFooter {
+    color: @TEXT_SECONDARY@;
+    font-size: 11px;
+}
+
+QLabel#metricValue {
+    color: @TEXT_PRIMARY@;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+QLabel#networkDownload,
+QLabel#networkUpload {
+    color: @ACCENT@;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+QLabel#temperatureValue {
+    color: @TEXT_PRIMARY@;
+    font-size: 13px;
+    font-weight: 650;
+}
+
+QProgressBar#temperatureBar {
+    background-color: #222C41;
+    border: none;
+    border-radius: 4px;
+    max-height: 8px;
+    min-height: 8px;
+}
+
+QProgressBar#temperatureBar::chunk {
+    background-color: @ACCENT@;
+    border-radius: 4px;
+}
+
+QLabel#monitorError {
+    background-color: rgba(255, 145, 216, 18);
+    border: 1px solid rgba(255, 145, 216, 65);
+    border-radius: 10px;
+    color: @TEXT_ERROR@;
+    padding: 10px 14px;
+}
+
+QPushButton#hardwareInfoTile,
+QPushButton#powerControlsTile {
+    background-color: rgb(18, 23, 39);
+    border: 1px solid rgba(@ACCENT_RGB@, 50);
+    border-radius: 16px;
+    text-align: left;
+}
+
+QPushButton#hardwareInfoTile:hover,
+QPushButton#powerControlsTile:hover {
+    background-color: @ACCENT_HOVER@;
+    border-color: @ACCENT@;
+}
+
+QPushButton#hardwareInfoTile:pressed,
+QPushButton#powerControlsTile:pressed {
+    background-color: @ACCENT_SURFACE@;
+}
+
+QPushButton#hardwareInfoTile:focus,
+QPushButton#powerControlsTile:focus {
+    border: 2px solid @ACCENT@;
+}
+
+QLabel#homeToolTileTitle {
+    color: @TEXT_HEADING@;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+QLabel#homeToolTileDescription {
+    color: @TEXT_SECONDARY@;
+    font-size: 9px;
+}
+
+QLabel#homeToolTileAction {
+    color: @ACCENT@;
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+}
+
+QFrame#powerActionSurface {
+    background-color: rgba(18, 23, 39, 200);
+    border: 1px solid rgba(@ACCENT_RGB@, 38);
+    border-radius: 18px;
+}
+
+QLabel#powerActionHeading {
+    color: @TEXT_HEADING@;
+    font-size: 19px;
+    font-weight: 700;
+}
+
+QLabel#powerActionDescription {
+    color: @TEXT_SECONDARY@;
+    font-size: 12px;
+}
+
+QLabel#powerActionHint {
+    color: @TEXT_SECONDARY@;
+    font-size: 16px;
+    font-weight: 500;
+}
+
+QPushButton[powerActionButton="true"] {
+    background-color: rgba(@ACCENT_RGB@, 12);
+    border: 1px solid rgba(@ACCENT_RGB@, 42);
+    border-radius: 14px;
+    color: @TEXT_PRIMARY@;
+    text-align: left;
+}
+
+QPushButton[powerActionButton="true"]:hover {
+    background-color: @ACCENT_HOVER@;
+    border-color: @ACCENT@;
+}
+
+QPushButton[powerActionButton="true"]:pressed {
+    background-color: @ACCENT_SURFACE@;
+}
+
+QPushButton[powerActionButton="true"]:focus {
+    border-color: @ACCENT@;
+}
+
+QLabel#powerActionTitle {
+    color: @TEXT_HEADING@;
+    font-size: 20px;
+    font-weight: 700;
+}
+
 @THEME_INDICATORS@

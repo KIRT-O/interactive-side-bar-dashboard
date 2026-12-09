@@ -1,0 +1,160 @@
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QGuiApplication, QKeyEvent, QMouseEvent
+from PySide6.QtWidgets import (
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QMainWindow,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+from src.services.ThemeService import ThemeService
+
+
+class _DraggableHeader(QFrame):
+    def __init__(self, parent: QWidget) -> None:
+        super().__init__(parent)
+        self.setCursor(Qt.CursorShape.SizeAllCursor)
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        if event.button() == Qt.MouseButton.LeftButton:
+            window_handle = self.window().windowHandle()
+            if (
+                window_handle is not None
+                and window_handle.startSystemMove()
+            ):
+                event.accept()
+                return
+        super().mousePressEvent(event)
+
+
+# Shares the translucent shell, placement, and header for floating tool windows.
+class FloatingToolWindow(QMainWindow):
+    _SCREEN_MARGIN = 24
+    _SIDEBAR_GAP = 16
+    _WINDOW_SIZE_RATIO = 0.84
+    _VISIBLE_EDGE_RATIO = 0.9
+
+    def __init__(
+        self,
+        theme_service: ThemeService,
+        eyebrow: str,
+        title: str,
+        status_text: str,
+        parent: QWidget | None = None,
+    ) -> None:
+        super().__init__(
+            parent,
+            Qt.WindowType.Window | Qt.WindowType.FramelessWindowHint,
+        )
+        self._theme_service = theme_service
+        self.setWindowTitle(title)
+        self.setProperty("floatingToolWindow", True)
+        self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+
+        self.content_widget = QWidget(self)
+        self.content_widget.setObjectName("floatingToolContent")
+        self.setCentralWidget(self.content_widget)
+        self.content_layout = QVBoxLayout(self.content_widget)
+        self.content_layout.setContentsMargins(34, 26, 34, 24)
+        self.content_layout.setSpacing(18)
+
+        self.header = _DraggableHeader(self.content_widget)
+        self.header.setObjectName("floatingToolHeader")
+        header_layout = QHBoxLayout(self.header)
+        header_layout.setContentsMargins(0, 0, 0, 0)
+        header_layout.setSpacing(18)
+
+        title_group = QVBoxLayout()
+        title_group.setSpacing(5)
+        eyebrow_label = QLabel(eyebrow, self.header)
+        eyebrow_label.setObjectName("floatingToolEyebrow")
+        title_group.addWidget(eyebrow_label)
+        title_label = QLabel(title, self.header)
+        title_label.setObjectName("floatingToolTitle")
+        title_group.addWidget(title_label)
+        header_layout.addLayout(title_group)
+        header_layout.addStretch(1)
+
+        self.status_label = QLabel(status_text, self.header)
+        self.status_label.setObjectName("floatingToolStatus")
+        header_layout.addWidget(self.status_label)
+
+        self.close_button = QPushButton("×", self.header)
+        self.close_button.setObjectName("floatingToolCloseButton")
+        self.close_button.setAccessibleName(f"Close {title}")
+        self.close_button.setToolTip(f"Close {title} (Esc)")
+        self.close_button.setCursor(Qt.CursorShape.ArrowCursor)
+        self.close_button.clicked.connect(self.close)
+        header_layout.addWidget(self.close_button)
+
+        self.content_layout.addWidget(self.header)
+        self._theme_service.theme_changed.connect(self._apply_window_theme)
+        self._apply_window_theme()
+
+    def show_floating(self) -> None:
+        parent = self.parentWidget()
+        owner = parent.window() if parent is not None else None
+        screen = (
+            owner.screen()
+            if owner is not None
+            else QGuiApplication.primaryScreen()
+        )
+        if screen is None:
+            raise RuntimeError("A display is required to show this window.")
+
+        available = screen.availableGeometry()
+        bounds = available.adjusted(
+            self._SCREEN_MARGIN,
+            self._SCREEN_MARGIN,
+            -self._SCREEN_MARGIN,
+            -self._SCREEN_MARGIN,
+        )
+        width = max(1, round(bounds.width() * self._WINDOW_SIZE_RATIO))
+        height = max(1, round(bounds.height() * self._WINDOW_SIZE_RATIO))
+        y = bounds.top() + (bounds.height() - height) // 2
+
+        if owner is None or not owner.frameGeometry().isValid():
+            x = bounds.left() + (bounds.width() - width) // 2
+        else:
+            owner_bounds = owner.frameGeometry()
+            space_right = (
+                bounds.right()
+                - owner_bounds.right()
+                - self._SIDEBAR_GAP
+            )
+            space_left = (
+                owner_bounds.left()
+                - bounds.left()
+                - self._SIDEBAR_GAP
+            )
+            if space_right >= space_left:
+                x = owner_bounds.right() + self._SIDEBAR_GAP + 1
+                width = min(
+                    width,
+                    max(1, round(space_right * self._VISIBLE_EDGE_RATIO)),
+                )
+            else:
+                width = min(
+                    width,
+                    max(1, round(space_left * self._VISIBLE_EDGE_RATIO)),
+                )
+                x = owner_bounds.left() - self._SIDEBAR_GAP - width
+
+        self.setGeometry(x, y, width, height)
+        self.show()
+        self.raise_()
+        self.activateWindow()
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        if event.key() == Qt.Key.Key_Escape:
+            self.close()
+            return
+        super().keyPressEvent(event)
+
+    def _apply_window_theme(self, _theme_key: str = "") -> None:
+        self.setStyleSheet(self._theme_service.stylesheet())

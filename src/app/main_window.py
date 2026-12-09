@@ -1,7 +1,11 @@
 from PySide6.QtWidgets import QHBoxLayout, QLayout, QWidget
 
-from src.components.SettingsPage import SettingsPage
 from src.components.Sidebar import Sidebar
+from src.pages.development.development_page import DevelopmentPage
+from src.pages.gaming.gaming_page import GamingPage
+from src.pages.home.home_page import HomePage
+from src.pages.productivity.productivity_page import ProductivityPage
+from src.pages.settings.settings_page import SettingsPage
 from src.services.ThemeService import ThemeService
 from .MainWindowController import MainWindowController
 
@@ -11,14 +15,20 @@ class MainWindow(QWidget):
     def __init__(self) -> None:
         super().__init__()
         self._theme_service = ThemeService(parent=self)
-        self._settings_page = SettingsPage(self._theme_service)
+        self._pages = {
+            "home": HomePage(self._theme_service),
+            "development": DevelopmentPage(),
+            "gaming": GamingPage(),
+            "productivity": ProductivityPage(),
+            "settings": SettingsPage(self._theme_service),
+        }
         self._window_controller = MainWindowController(self, self._theme_service)
         self._sidebar = Sidebar(
             move_window=self._window_controller.move_window,
             finish_drag=self._window_controller.finish_drag,
             set_window_width=self._window_controller.set_window_width,
             theme_service=self._theme_service,
-            settings_page=self._settings_page,
+            pages=self._pages,
             parent=self,
         )
 
