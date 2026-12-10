@@ -23,11 +23,67 @@ _THEMES = {
         "selected": "#4A1E45",
         "hover": "#371A33",
     },
+    "cyberpunk": {
+        "label": "Cyberpunk",
+        "accent": "#FF9A4A",
+        "selected": "#4E321C",
+        "hover": "#3A2919",
+    },
+    "deep_blue": {
+        "label": "Deep Blue",
+        "accent": "#5D9CFF",
+        "selected": "#1B3157",
+        "hover": "#172945",
+    },
+    "deep_purple": {
+        "label": "Deep Purple",
+        "accent": "#B794FF",
+        "selected": "#392A57",
+        "hover": "#2B2142",
+    },
+    "deep_green": {
+        "label": "Deep Green",
+        "accent": "#55E6A5",
+        "selected": "#193E34",
+        "hover": "#153128",
+    },
+}
+
+_SURFACE_STYLES = {
+    "classic": {
+        "surface_background": "rgba(12, 15, 29, 184)",
+        "card_background": "rgba(18, 23, 39, 200)",
+        "panel_background": "rgba(12, 15, 29, 248)",
+        "surface_border": "none",
+        "surface_border_color": "rgba(@ACCENT_RGB@, 70)",
+        "card_border_color": "rgba(@ACCENT_RGB@, 38)",
+        "panel_border_color": "rgba(@ACCENT_RGB@, 90)",
+    },
+    "glassmorphism": {
+        "surface_background": (
+            "qlineargradient(x1:0, y1:0, x2:1, y2:1, "
+            "stop:0 rgba(22, 30, 47, 242), "
+            "stop:0.28 rgba(16, 23, 39, 236), "
+            "stop:1 rgba(10, 15, 28, 228))"
+        ),
+        "card_background": (
+            "qlineargradient(x1:0, y1:0, x2:1, y2:1, "
+            "stop:0 rgba(26, 36, 55, 242), "
+            "stop:1 rgba(14, 21, 36, 234))"
+        ),
+        "panel_background": (
+            "qlineargradient(x1:0, y1:0, x2:1, y2:1, "
+            "stop:0 rgba(29, 41, 64, 246), "
+            "stop:1 rgba(13, 20, 35, 240))"
+        ),
+        "surface_border": "1px solid rgba(230, 241, 255, 72)",
+        "surface_border_color": "rgba(230, 241, 255, 80)",
+        "card_border_color": "rgba(230, 241, 255, 48)",
+        "panel_border_color": "rgba(230, 241, 255, 78)",
+    },
 }
 
 _PALETTE = {
-    "surface_rgb": "12, 15, 29",
-    "surface_alpha": "184",
     "text_primary": "#E8EEF5",
     "text_secondary": "#E0E8F1",
     "text_heading": "#EEF3F8",
@@ -37,9 +93,10 @@ _PALETTE = {
 }
 
 
-# Stores the selected neon accent and renders the shared sidebar stylesheet.
+# Stores the selected accent and surface style for the shared application UI.
 class ThemeService(QObject):
     theme_changed = Signal(str)
+    surface_style_changed = Signal(str)
     persistence_error = Signal(str)
 
     def __init__(
@@ -59,10 +116,15 @@ class ThemeService(QObject):
             / "sidebar.qss"
         ).read_text(encoding="utf-8")
         self._theme_key = self._load_theme_key()
+        self._surface_style = self._load_surface_style()
 
     @property
     def theme_key(self) -> str:
         return self._theme_key
+
+    @property
+    def surface_style(self) -> str:
+        return self._surface_style
 
     @property
     def accent_color(self) -> QColor:
@@ -82,6 +144,10 @@ class ThemeService(QObject):
             (key, values["label"]) for key, values in _THEMES.items()
         )
 
+    @property
+    def available_surface_styles(self) -> tuple[tuple[str, str], ...]:
+        return (("classic", "Classic"), ("glassmorphism", "Glassmorphism"))
+
     def set_theme(self, theme_key: str) -> None:
         if theme_key not in _THEMES:
             raise ValueError(f"Unknown sidebar theme: {theme_key}")
@@ -92,12 +158,29 @@ class ThemeService(QObject):
         self._save_value("appearance/theme", theme_key)
         self.theme_changed.emit(theme_key)
 
+    def set_surface_style(self, surface_style: str) -> None:
+        if surface_style not in _SURFACE_STYLES:
+            raise ValueError(f"Unknown surface style: {surface_style}")
+        if surface_style == self._surface_style:
+            return
+
+        self._surface_style = surface_style
+        self._save_value("appearance/surface_style", surface_style)
+        self.surface_style_changed.emit(surface_style)
+        self.theme_changed.emit(self._theme_key)
+
     def stylesheet(self) -> str:
         theme = _THEMES[self._theme_key]
+        surface = _SURFACE_STYLES[self._surface_style]
         accent = QColor(theme["accent"])
         replacements = {
-            "@SURFACE_RGB@": _PALETTE["surface_rgb"],
-            "@SURFACE_ALPHA@": _PALETTE["surface_alpha"],
+            "@SURFACE_BACKGROUND@": surface["surface_background"],
+            "@CARD_BACKGROUND@": surface["card_background"],
+            "@PANEL_BACKGROUND@": surface["panel_background"],
+            "@SURFACE_BORDER@": surface["surface_border"],
+            "@SURFACE_BORDER_COLOR@": surface["surface_border_color"],
+            "@CARD_BORDER_COLOR@": surface["card_border_color"],
+            "@PANEL_BORDER_COLOR@": surface["panel_border_color"],
             "@TEXT_PRIMARY@": _PALETTE["text_primary"],
             "@TEXT_SECONDARY@": _PALETTE["text_secondary"],
             "@TEXT_HEADING@": _PALETTE["text_heading"],
@@ -116,7 +199,10 @@ class ThemeService(QObject):
             stylesheet = stylesheet.replace(token, value)
         theme_indicators = []
         for theme_key, values in _THEMES.items():
-            object_name = f"theme{theme_key.title()}Button"
+            theme_name = "".join(
+                part.title() for part in theme_key.split("_")
+            )
+            object_name = f"theme{theme_name}Button"
             accent_color = values["accent"]
             theme_indicators.append(
                 f"QRadioButton#{object_name}::indicator {{\n"
@@ -141,6 +227,20 @@ class ThemeService(QObject):
             )
             return "blue"
         return theme_key
+
+    def _load_surface_style(self) -> str:
+        surface_style = self._settings.value(
+            "appearance/surface_style",
+            "classic",
+            type=str,
+        )
+        if surface_style not in _SURFACE_STYLES:
+            logging.warning(
+                "Unknown saved surface style %r; using Classic.",
+                surface_style,
+            )
+            return "classic"
+        return surface_style
 
     def _save_value(self, key: str, value: str) -> None:
         self._settings.setValue(key, value)

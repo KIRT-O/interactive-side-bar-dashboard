@@ -1,4 +1,4 @@
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QObject, QPropertyAnimation, Qt
 from PySide6.QtGui import QGuiApplication, QKeyEvent, QMouseEvent
 from PySide6.QtWidgets import (
     QFrame,
@@ -10,7 +10,13 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from src.components.CursorSpotlight import CursorSpotlightOverlay
 from src.services.ThemeService import ThemeService
+from src.services.motion import (
+    FLOATING_WINDOW_ENTER_DURATION_MS,
+    create_opacity_animation,
+    widget_animations_enabled,
+)
 
 
 class _DraggableHeader(QFrame):
@@ -50,6 +56,7 @@ class FloatingToolWindow(QMainWindow):
             Qt.WindowType.Window | Qt.WindowType.FramelessWindowHint,
         )
         self._theme_service = theme_service
+        self._window_animations: list[QPropertyAnimation] = []
         self.setWindowTitle(title)
         self.setProperty("floatingToolWindow", True)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
@@ -95,8 +102,14 @@ class FloatingToolWindow(QMainWindow):
         self.content_layout.addWidget(self.header)
         self._theme_service.theme_changed.connect(self._apply_window_theme)
         self._apply_window_theme()
+        self._spotlight_overlay = CursorSpotlightOverlay(
+            self,
+            self,
+            theme_service,
+        )
 
-    def show_floating(self) -> None:
+    def show_floating(self, animate: bool = True) -> None:
+        was_visible = self.isVisible()
         parent = self.parentWidget()
         owner = parent.window() if parent is not None else None
         screen = (
@@ -146,9 +159,16 @@ class FloatingToolWindow(QMainWindow):
                 x = owner_bounds.left() - self._SIDEBAR_GAP - width
 
         self.setGeometry(x, y, width, height)
+        animate_entrance = (
+            animate and not was_visible and widget_animations_enabled()
+        )
+        if animate_entrance:
+            self.setWindowOpacity(0.0)
         self.show()
         self.raise_()
         self.activateWindow()
+        if animate_entrance:
+            self._animate_window_entrance()
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
         if event.key() == Qt.Key.Key_Escape:
@@ -158,3 +178,33 @@ class FloatingToolWindow(QMainWindow):
 
     def _apply_window_theme(self, _theme_key: str = "") -> None:
         self.setStyleSheet(self._theme_service.stylesheet())
+
+    def _animate_opacity(
+        self,
+        target: QObject,
+        property_name: bytes,
+        duration_ms: int,
+    ) -> QPropertyAnimation:
+        animation = create_opacity_animation(
+            target,
+            property_name,
+            self,
+            duration_ms,
+        )
+        self._window_animations.append(animation)
+        animation.finished.connect(
+            lambda completed=animation: self._window_animations.remove(
+                completed
+            )
+            if completed in self._window_animations
+            else None
+        )
+        animation.start()
+        return animation
+
+    def _animate_window_entrance(self) -> None:
+        self._animate_opacity(
+            self,
+            b"windowOpacity",
+            FLOATING_WINDOW_ENTER_DURATION_MS,
+        )

@@ -35,7 +35,9 @@ class PowerControlsTile(HomeToolTile):
             window.destroyed.connect(self._power_window_destroyed)
             self._power_window = window
 
-        self._power_window.show_floating()
+        self._power_window.show_floating(
+            animate=not self.keyboard_activation
+        )
 
     def _power_window_destroyed(self, _object: object = None) -> None:
         self._power_window = None

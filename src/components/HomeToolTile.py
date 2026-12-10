@@ -1,7 +1,7 @@
 from typing import Literal
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QPainter, QPaintEvent, QPen
+from PySide6.QtGui import QKeyEvent, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (
 
 from src.services.ThemeService import ThemeService
 
-ToolGlyph = Literal["hardware", "power"]
+ToolGlyph = Literal["hardware", "power", "launcher", "media"]
 
 
 class _ToolGlyph(QWidget):
@@ -52,8 +52,20 @@ class _ToolGlyph(QWidget):
                 painter.drawLine(QPointF(27, offset), QPointF(33, offset))
             return
 
-        painter.drawArc(QRectF(8, 8, 20, 20), 45 * 16, 270 * 16)
-        painter.drawLine(QPointF(18, 3), QPointF(18, 19))
+        if self._glyph == "power":
+            painter.drawArc(QRectF(8, 8, 20, 20), 45 * 16, 270 * 16)
+            painter.drawLine(QPointF(18, 3), QPointF(18, 19))
+            return
+
+        if self._glyph == "media":
+            painter.drawLine(QPointF(18, 4), QPointF(18, 24))
+            painter.drawLine(QPointF(18, 4), QPointF(28, 2))
+            painter.drawEllipse(QRectF(7, 20, 10, 7))
+            painter.drawEllipse(QRectF(17, 17, 10, 7))
+            return
+
+        for x, y in ((5, 5), (20, 5), (5, 20), (20, 20)):
+            painter.drawRoundedRect(QRectF(x, y, 11, 11), 2, 2)
 
 
 # Keeps Home tool tiles visually consistent while leaving page layout in HomePage.
@@ -72,6 +84,7 @@ class HomeToolTile(QPushButton):
     ) -> None:
         super().__init__(parent)
         self._theme_service = theme_service
+        self._keyboard_activation = False
         self.setObjectName(object_name)
         self.setAccessibleName(accessible_name)
         self.setToolTip(tooltip)
@@ -113,6 +126,28 @@ class HomeToolTile(QPushButton):
         tile_layout.addLayout(footer)
 
         theme_service.theme_changed.connect(self._update_glyph)
+
+    @property
+    def keyboard_activation(self) -> bool:
+        return self._keyboard_activation
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        if event.key() in (
+            Qt.Key.Key_Space,
+            Qt.Key.Key_Return,
+            Qt.Key.Key_Enter,
+        ):
+            self._keyboard_activation = True
+        super().keyPressEvent(event)
+
+    def keyReleaseEvent(self, event: QKeyEvent) -> None:
+        super().keyReleaseEvent(event)
+        if event.key() in (
+            Qt.Key.Key_Space,
+            Qt.Key.Key_Return,
+            Qt.Key.Key_Enter,
+        ):
+            self._keyboard_activation = False
 
     @staticmethod
     def _make_label_mouse_transparent(label: QLabel) -> None:

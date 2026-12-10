@@ -6,6 +6,7 @@ from src.pages.gaming.gaming_page import GamingPage
 from src.pages.home.home_page import HomePage
 from src.pages.productivity.productivity_page import ProductivityPage
 from src.pages.settings.settings_page import SettingsPage
+from src.pages.widgets.widgets_page import WidgetsPage
 from src.services.ThemeService import ThemeService
 from .MainWindowController import MainWindowController
 
@@ -21,6 +22,7 @@ class MainWindow(QWidget):
             "gaming": GamingPage(),
             "productivity": ProductivityPage(),
             "settings": SettingsPage(self._theme_service),
+            "widgets": WidgetsPage(self._theme_service),
         }
         self._window_controller = MainWindowController(self, self._theme_service)
         self._sidebar = Sidebar(

@@ -1,6 +1,13 @@
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QPaintEvent, QPainter, QPainterPath, QPen
+from PySide6.QtCore import (
+    QEvent,
+    QObject,
+    Property,
+    QPropertyAnimation,
+    Qt,
+)
+from PySide6.QtGui import QKeyEvent, QPaintEvent, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (
+    QDialog,
     QFrame,
     QGridLayout,
     QHBoxLayout,
@@ -13,8 +20,45 @@ from PySide6.QtWidgets import (
 )
 
 from src.components.FloatingToolWindow import FloatingToolWindow
+from src.pages.home.power_action_confirmation import (
+    PowerActionConfirmationDialog,
+)
 from src.services.PowerControlService import PowerAction, PowerControlService
 from src.services.ThemeService import ThemeService
+from src.services.motion import (
+    ICON_FEEDBACK_DURATION_MS,
+    hover_animations_enabled,
+    ui_easing_curve,
+)
+
+
+# Tracks keyboard activation so destructive confirmations remain immediate.
+class _PowerActionButton(QPushButton):
+    def __init__(self, parent: QWidget) -> None:
+        super().__init__(parent)
+        self._keyboard_activation = False
+
+    @property
+    def keyboard_activation(self) -> bool:
+        return self._keyboard_activation
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        if event.key() in (
+            Qt.Key.Key_Space,
+            Qt.Key.Key_Return,
+            Qt.Key.Key_Enter,
+        ):
+            self._keyboard_activation = True
+        super().keyPressEvent(event)
+
+    def keyReleaseEvent(self, event: QKeyEvent) -> None:
+        super().keyReleaseEvent(event)
+        if event.key() in (
+            Qt.Key.Key_Space,
+            Qt.Key.Key_Return,
+            Qt.Key.Key_Enter,
+        ):
+            self._keyboard_activation = False
 
 
 # Draws scalable system-action glyphs using the selected sidebar accent.
@@ -28,15 +72,28 @@ class _PowerActionIcon(QWidget):
         super().__init__(parent)
         self._action = action
         self._theme_service = theme_service
+        self._hover_animations_enabled = hover_animations_enabled()
+        self._icon_scale = 1.0
         self.setObjectName(f"power{action.name.title()}Icon")
         self.setFixedSize(40, 40)
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         theme_service.theme_changed.connect(self._theme_changed)
+        self._hover_animation = QPropertyAnimation(
+            self,
+            b"icon_scale",
+            self,
+        )
+        self._hover_animation.setDuration(ICON_FEEDBACK_DURATION_MS)
+        self._hover_animation.setEasingCurve(ui_easing_curve())
+        parent.installEventFilter(self)
 
     def paintEvent(self, _event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.translate(self.width() / 2, self.height() / 2)
+        painter.scale(self._icon_scale, self._icon_scale)
+        painter.translate(-self.width() / 2, -self.height() / 2)
         painter.scale(self.width() / 32, self.height() / 32)
         painter.setPen(
             QPen(
@@ -92,8 +149,31 @@ class _PowerActionIcon(QWidget):
 
         painter.end()
 
+    @Property(float)
+    def icon_scale(self) -> float:
+        return self._icon_scale
+
+    @icon_scale.setter
+    def icon_scale(self, value: float) -> None:
+        self._icon_scale = value
+        self.update()
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if self._hover_animations_enabled and watched is self.parentWidget():
+            if event.type() == QEvent.Type.Enter:
+                self._animate_icon_scale(1.06)
+            elif event.type() == QEvent.Type.Leave:
+                self._animate_icon_scale(1.0)
+        return super().eventFilter(watched, event)
+
     def _theme_changed(self, _theme_key: str) -> None:
         self.update()
+
+    def _animate_icon_scale(self, target: float) -> None:
+        self._hover_animation.stop()
+        self._hover_animation.setStartValue(self._icon_scale)
+        self._hover_animation.setEndValue(target)
+        self._hover_animation.start()
 
 
 # Presents confirmed system power actions inside the shared floating shell.
@@ -186,7 +266,7 @@ class PowerControlsWindow(FloatingToolWindow):
         description: str,
         parent: QWidget,
     ) -> QPushButton:
-        button = QPushButton(parent)
+        button = _PowerActionButton(parent)
         button.setObjectName(f"power{action.name.title()}Button")
         button.setProperty("powerActionButton", True)
         button.setProperty("powerAction", action.value)
@@ -217,31 +297,27 @@ class PowerControlsWindow(FloatingToolWindow):
 
         button.clicked.connect(
             lambda _checked=False, selected=action: self._confirm_action(
-                selected
+                selected,
+                animate=not button.keyboard_activation,
             )
         )
         return button
 
-    def _confirm_action(self, action: PowerAction) -> None:
-        label, _description = self._ACTION_DETAILS[action]
-        dialog = QMessageBox(self)
-        dialog.setWindowTitle(f"Confirm {label.lower()}")
-        dialog.setIcon(QMessageBox.Icon.Warning)
-        dialog.setText(f"{label} this PC now?")
-        dialog.setInformativeText(
-            "Unsaved work may be lost. Save anything important before "
-            "continuing."
+    def _confirm_action(
+        self,
+        action: PowerAction,
+        animate: bool = True,
+    ) -> None:
+        label, description = self._ACTION_DETAILS[action]
+        dialog = PowerActionConfirmationDialog(
+            action,
+            label,
+            description,
+            self._theme_service,
+            self,
+            animate,
         )
-        confirm_button = dialog.addButton(
-            f"{label} now",
-            QMessageBox.ButtonRole.DestructiveRole,
-        )
-        confirm_button.setObjectName("confirmPowerAction")
-        cancel_button = dialog.addButton(QMessageBox.StandardButton.Cancel)
-        dialog.setDefaultButton(QMessageBox.StandardButton.Cancel)
-        dialog.setEscapeButton(cancel_button)
-        dialog.exec()
-        if dialog.clickedButton() is not confirm_button:
+        if dialog.exec() != QDialog.DialogCode.Accepted:
             return
 
         try:

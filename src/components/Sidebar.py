@@ -1,6 +1,15 @@
 from collections.abc import Callable, Mapping
 
-from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QRectF, QSize, Qt
+from PySide6.QtCore import (
+    QEvent,
+    QObject,
+    QPoint,
+    QPointF,
+    QPropertyAnimation,
+    QRectF,
+    QSize,
+    Qt,
+)
 from PySide6.QtGui import (
     QColor,
     QIcon,
@@ -14,6 +23,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import (
     QFrame,
+    QGraphicsOpacityEffect,
     QHBoxLayout,
     QLabel,
     QLayout,
@@ -25,8 +35,18 @@ from PySide6.QtWidgets import (
 
 from src.app._SidebarDragHandle import _SidebarDragHandle
 from src.components.AnimatedIconButton import AnimatedIconButton
+from src.components.CursorSpotlight import (
+    paint_cursor_spotlight,
+    spotlight_damage_rect,
+)
 from src.services.ThemeService import ThemeService
-from src.services.motion import hover_animations_enabled
+from src.services.motion import (
+    PAGE_TRANSITION_DURATION_MS,
+    create_opacity_animation,
+    hover_animations_enabled,
+    ui_easing_curve,
+    widget_animations_enabled,
+)
 
 
 # Builds the rounded navigation rail and its placeholder page panel.
@@ -39,6 +59,7 @@ class Sidebar(QWidget):
         ("development", "Development"),
         ("gaming", "Gaming"),
         ("productivity", "Productivity"),
+        ("widgets", "Widgets"),
         ("settings", "Settings"),
     )
 
@@ -63,6 +84,8 @@ class Sidebar(QWidget):
         self._hover_effects_enabled = hover_animations_enabled()
         self._page_buttons: dict[str, AnimatedIconButton] = {}
         self._pages = dict(pages)
+        self._page_transition_overlay: QLabel | None = None
+        self._page_transition_animation: QPropertyAnimation | None = None
         self._spotlight_position: QPoint | None = None
         self._spotlight_color = theme_service.accent_color
 
@@ -202,43 +225,40 @@ class Sidebar(QWidget):
         super().mouseMoveEvent(event)
 
     def leaveEvent(self, event: QEvent) -> None:
+        damage = spotlight_damage_rect(
+            self,
+            self._spotlight_position,
+            None,
+        )
         self._spotlight_position = None
-        self.update()
+        if not damage.isNull():
+            self.update(damage)
         super().leaveEvent(event)
 
     # Keep the glow inside the sidebar even during captured pointer movement.
     def _set_spotlight_position(self, global_position: QPoint) -> None:
         local_position = self.mapFromGlobal(global_position)
-        self._spotlight_position = (
+        position = (
             local_position if self.rect().contains(local_position) else None
         )
-        self.update()
+        if position == self._spotlight_position:
+            return
+        damage = spotlight_damage_rect(
+            self,
+            self._spotlight_position,
+            position,
+        )
+        self._spotlight_position = position
+        if not damage.isNull():
+            self.update(damage)
 
     def paintEvent(self, event: QPaintEvent) -> None:
         super().paintEvent(event)
-        if self._spotlight_position is None:
-            return
-
-        clip = QPainterPath()
-        clip.addRoundedRect(QRectF(self.rect()), 24, 24)
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setClipPath(clip)
-        painter.setCompositionMode(
-            QPainter.CompositionMode.CompositionMode_Screen
+        paint_cursor_spotlight(
+            self,
+            self._spotlight_position,
+            self._spotlight_color,
         )
-        glow = QRadialGradient(QPointF(self._spotlight_position), 180)
-        center = QColor(self._spotlight_color)
-        center.setAlpha(24)
-        edge = QColor(self._spotlight_color)
-        edge.setAlpha(0)
-        glow.setColorAt(0, center)
-        glow.setColorAt(
-            0.55,
-            QColor(center.red(), center.green(), center.blue(), 10),
-        )
-        glow.setColorAt(1, edge)
-        painter.fillRect(QRectF(self.rect()), glow)
 
     def _update_theme(self, _theme_key: str) -> None:
         self._spotlight_color = self._theme_service.accent_color
@@ -387,6 +407,9 @@ class Sidebar(QWidget):
             painter.drawLine(9, 11, 16, 11)
             painter.drawLine(9, 14, 16, 14)
             painter.drawLine(9, 17, 16, 17)
+        elif page_key == "widgets":
+            for x, y in ((4, 4), (14, 4), (4, 14), (14, 14)):
+                painter.drawRoundedRect(QRectF(x, y, 6, 6), 1.5, 1.5)
         elif page_key == "settings":
             painter.drawEllipse(QRectF(6, 6, 12, 12))
             painter.drawEllipse(QRectF(10, 10, 4, 4))
@@ -435,6 +458,7 @@ class Sidebar(QWidget):
         selected: bool,
         source: AnimatedIconButton,
     ) -> None:
+        self._clear_page_transition()
         for other_button in self._page_buttons.values():
             if other_button is not source:
                 other_button.setChecked(False)
@@ -447,13 +471,80 @@ class Sidebar(QWidget):
             f"{'Close' if selected else 'Open'} {page_label} page"
         )
         if selected:
+            previous_page = self._page_stack.currentWidget()
+            should_animate = (
+                previous_page is not self._pages[page_key]
+                and self._page_stack.isVisible()
+                and not source.keyboard_activation
+                and widget_animations_enabled()
+            )
+            previous_image = (
+                previous_page.grab() if should_animate else None
+            )
             self._active_page = page_key
             self._page_title.setText(page_label)
             self._page_stack.setCurrentWidget(self._pages[page_key])
+            if previous_image is not None and not previous_image.isNull():
+                self._animate_page_transition(previous_image)
         elif self._active_page == page_key:
             self._active_page = None
 
         self._update_window_width(animate=not source.keyboard_activation)
+
+    def _animate_page_transition(self, previous_image: QPixmap) -> None:
+        self._clear_page_transition()
+        overlay = QLabel(self._page_stack)
+        overlay.setObjectName("pageTransitionOverlay")
+        overlay.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        overlay.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        overlay.setStyleSheet("background: transparent; border: none;")
+        overlay.setPixmap(previous_image)
+        overlay.setScaledContents(True)
+        overlay.setGeometry(self._page_stack.rect())
+
+        effect = QGraphicsOpacityEffect(overlay)
+        effect.setOpacity(1.0)
+        overlay.setGraphicsEffect(effect)
+        overlay.show()
+        overlay.raise_()
+
+        animation = create_opacity_animation(
+            effect,
+            b"opacity",
+            self,
+            PAGE_TRANSITION_DURATION_MS,
+        )
+        animation.setStartValue(1.0)
+        animation.setEndValue(0.0)
+        animation.setEasingCurve(ui_easing_curve())
+        animation.finished.connect(
+            lambda: self._finish_page_transition(overlay, animation)
+        )
+        self._page_transition_overlay = overlay
+        self._page_transition_animation = animation
+        animation.start()
+
+    def _clear_page_transition(self) -> None:
+        if self._page_transition_animation is not None:
+            self._page_transition_animation.stop()
+            self._page_transition_animation.deleteLater()
+            self._page_transition_animation = None
+        if self._page_transition_overlay is not None:
+            self._page_transition_overlay.hide()
+            self._page_transition_overlay.deleteLater()
+            self._page_transition_overlay = None
+
+    def _finish_page_transition(
+        self,
+        overlay: QLabel,
+        animation: QPropertyAnimation,
+    ) -> None:
+        if self._page_transition_overlay is not overlay:
+            return
+        self._page_transition_overlay = None
+        self._page_transition_animation = None
+        overlay.deleteLater()
+        animation.deleteLater()
 
     def _update_window_width(self, animate: bool) -> None:
         rail_width = (

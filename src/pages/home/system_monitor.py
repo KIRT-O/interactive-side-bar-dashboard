@@ -8,6 +8,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import (
     QFrame,
+    QGraphicsOpacityEffect,
     QGridLayout,
     QHBoxLayout,
     QLabel,
@@ -26,6 +27,11 @@ from src.services.SystemMonitorService import (
     SystemMonitorService,
 )
 from src.services.ThemeService import ThemeService
+from src.services.motion import (
+    FLOATING_WINDOW_ENTER_DURATION_MS,
+    METRIC_CARD_STAGGER_MS,
+    widget_animations_enabled,
+)
 
 
 class _MetricCard(QFrame):
@@ -131,6 +137,14 @@ class HardwareInfoWindow(FloatingToolWindow):
         self._cards_grid.setHorizontalSpacing(16)
         self._cards_grid.setVerticalSpacing(16)
         self._build_cards()
+        self._card_entrance_effects: list[QGraphicsOpacityEffect] = []
+        if widget_animations_enabled():
+            for card in self._cards:
+                effect = QGraphicsOpacityEffect(card)
+                effect.setOpacity(0.0)
+                card.setGraphicsEffect(effect)
+                self._card_entrance_effects.append(effect)
+        self._card_entrance_started = False
         self._scroll_area.setWidget(self._cards_container)
         root_layout.addWidget(self._scroll_area, 1)
 
@@ -149,6 +163,50 @@ class HardwareInfoWindow(FloatingToolWindow):
         )
         self._monitor_service.start()
         self._layout_cards()
+
+    def show_floating(self, animate: bool = True) -> None:
+        first_show = not self.isVisible()
+        super().show_floating(animate=animate)
+        if (
+            first_show
+            and not self._card_entrance_started
+        ):
+            self._card_entrance_started = True
+            if not animate:
+                for effect in self._card_entrance_effects:
+                    effect.setOpacity(1.0)
+                return
+            for index, effect in enumerate(self._card_entrance_effects):
+                if index == 0:
+                    self._animate_opacity(
+                        effect,
+                        b"opacity",
+                        FLOATING_WINDOW_ENTER_DURATION_MS,
+                    )
+                    continue
+                timer = QTimer(self)
+                timer.setSingleShot(True)
+                timer.timeout.connect(
+                    lambda target=effect, entrance_timer=timer: (
+                        self._start_card_entrance(
+                            target,
+                            entrance_timer,
+                        )
+                    )
+                )
+                timer.start(index * METRIC_CARD_STAGGER_MS)
+
+    def _start_card_entrance(
+        self,
+        effect: QGraphicsOpacityEffect,
+        timer: QTimer,
+    ) -> None:
+        self._animate_opacity(
+            effect,
+            b"opacity",
+            FLOATING_WINDOW_ENTER_DURATION_MS,
+        )
+        timer.deleteLater()
 
     def _build_cards(self) -> None:
         cpu_card = _MetricCard("CPU", "Processor", self._cards_container)
