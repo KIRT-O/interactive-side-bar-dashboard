@@ -30,8 +30,11 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked
 
+      - name: Install pip
+        run: uv pip install --python .venv\Scripts\python.exe pip
+
       - name: Build application
-        run: uv run pyside6-deploy
+        run: uv run pyside6-deploy -c pysidedeploy.spec
 
       - name: Package application
         shell: pwsh
