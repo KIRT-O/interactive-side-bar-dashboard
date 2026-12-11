@@ -1,0 +1,72 @@
+/* Metric cards and monitor metrics */
+QFrame#metricCard {
+    background: @CARD_BACKGROUND@;
+    border: 1px solid @CARD_BORDER_COLOR@;
+    border-radius: 18px;
+}
+
+QLabel#metricCardEyebrow {
+    color: @TEXT_SECONDARY@;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 1.1px;
+}
+
+QLabel#metricCardTitle {
+    color: @TEXT_HEADING@;
+    font-size: 18px;
+    font-weight: 650;
+}
+
+QLabel#metricCardState {
+    background-color: rgba(@ACCENT_RGB@, 18);
+    border-radius: 7px;
+    color: @ACCENT@;
+    font-size: 8px;
+    font-weight: 700;
+    padding: 3px 7px;
+}
+
+QLabel#metricCardState[available="false"] {
+    background-color: rgba(156, 170, 189, 24);
+    color: @TEXT_SECONDARY@;
+}
+
+QLabel#metricLabel,
+QLabel#metricHint,
+QLabel#monitorFooter {
+    color: @TEXT_SECONDARY@;
+    font-size: 11px;
+}
+
+QLabel#metricValue {
+    color: @TEXT_PRIMARY@;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+QLabel#networkDownload,
+QLabel#networkUpload {
+    color: @ACCENT@;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+QLabel#temperatureValue {
+    color: @TEXT_PRIMARY@;
+    font-size: 13px;
+    font-weight: 650;
+}
+
+QProgressBar#temperatureBar {
+    background-color: #222C41;
+    border: none;
+    border-radius: 4px;
+    max-height: 8px;
+    min-height: 8px;
+}
+
+QProgressBar#temperatureBar::chunk {
+    background-color: @ACCENT@;
+    border-radius: 4px;
+}

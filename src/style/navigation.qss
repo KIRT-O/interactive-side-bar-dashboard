@@ -1,0 +1,81 @@
+/* Navigation toggle and navigation buttons */
+QPushButton#navigationToggle {
+    background-color: rgba(@ACCENT_RGB@, 28);
+    border: 1px solid rgba(@ACCENT_RGB@, 90);
+    border-radius: 14px;
+    padding: 0;
+}
+
+QPushButton#navigationToggle[hoverEffectsEnabled="true"]:hover {
+    background-color: @ACCENT_HOVER@;
+    border-color: @ACCENT@;
+}
+
+QPushButton#navigationToggle:pressed {
+    background-color: @ACCENT_SURFACE@;
+    border-color: @ACCENT@;
+}
+
+QPushButton#navigationToggle:focus {
+    border-color: @ACCENT@;
+}
+
+QPushButton#homeButton,
+QPushButton#developmentButton,
+QPushButton#gamingButton,
+QPushButton#productivityButton,
+QPushButton#widgetsButton,
+QPushButton#settingsButton {
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    color: @ICON_COLOR@;
+    padding: 0 10px 0 8px;
+    text-align: left;
+}
+
+QPushButton#homeButton[hoverEffectsEnabled="true"]:hover,
+QPushButton#developmentButton[hoverEffectsEnabled="true"]:hover,
+QPushButton#gamingButton[hoverEffectsEnabled="true"]:hover,
+QPushButton#productivityButton[hoverEffectsEnabled="true"]:hover,
+QPushButton#widgetsButton[hoverEffectsEnabled="true"]:hover,
+QPushButton#settingsButton[hoverEffectsEnabled="true"]:hover {
+    background-color: @ACCENT_HOVER@;
+    border-color: @ACCENT@;
+}
+
+QPushButton#homeButton:checked,
+QPushButton#developmentButton:checked,
+QPushButton#gamingButton:checked,
+QPushButton#productivityButton:checked,
+QPushButton#widgetsButton:checked,
+QPushButton#settingsButton:checked {
+    background-color: @ACCENT_SURFACE@;
+    border-color: @ACCENT@;
+    color: @TEXT_ACTIVE@;
+}
+
+QPushButton#homeButton:pressed,
+QPushButton#developmentButton:pressed,
+QPushButton#gamingButton:pressed,
+QPushButton#productivityButton:pressed,
+QPushButton#widgetsButton:pressed,
+QPushButton#settingsButton:pressed {
+    background-color: @ACCENT_SURFACE@;
+}
+
+QPushButton#homeButton:focus,
+QPushButton#developmentButton:focus,
+QPushButton#gamingButton:focus,
+QPushButton#productivityButton:focus,
+QPushButton#widgetsButton:focus,
+QPushButton#settingsButton:focus {
+    border-color: @ACCENT@;
+}
+
+QLabel#navigationSectionTitle {
+    color: @TEXT_SECONDARY@;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 8px;
+}

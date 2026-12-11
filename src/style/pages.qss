@@ -1,0 +1,18 @@
+/* Page stack and page widgets */
+QStackedWidget#pageStack,
+QFrame#homePage,
+QFrame#developmentPage,
+QFrame#gamingPage,
+QFrame#productivityPage,
+QFrame#widgetsPage,
+QWidget#settingsPage {
+    background-color: transparent;
+    border: none;
+}
+
+QScrollArea#settingsScroll,
+QWidget#settingsContent,
+QWidget#settingsViewport {
+    background-color: transparent;
+    border: none;
+}

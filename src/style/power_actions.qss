@@ -1,0 +1,44 @@
+/* Power action buttons and hints */
+QLabel#powerActionHint {
+    color: @TEXT_SECONDARY@;
+    font-size: 16px;
+    font-weight: 500;
+}
+
+QPushButton[powerActionButton="true"] {
+    background-color: rgba(@ACCENT_RGB@, 12);
+    border: 1px solid rgba(@ACCENT_RGB@, 42);
+    border-radius: 14px;
+    color: @TEXT_PRIMARY@;
+    text-align: left;
+}
+
+QPushButton[powerActionButton="true"]:hover {
+    background-color: @ACCENT_HOVER@;
+    border-color: @ACCENT@;
+}
+
+QPushButton[powerActionButton="true"]:pressed {
+    background-color: @ACCENT_SURFACE@;
+}
+
+QPushButton[powerActionButton="true"]:focus {
+    border-color: @ACCENT@;
+}
+
+QLabel#powerActionTitle {
+    color: @TEXT_HEADING@;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+QLabel#powerActionHeading {
+    color: @TEXT_HEADING@;
+    font-size: 19px;
+    font-weight: 700;
+}
+
+QLabel#powerActionDescription {
+    color: @TEXT_SECONDARY@;
+    font-size: 12px;
+}

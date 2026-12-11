@@ -1,0 +1,50 @@
+/* Quick app launcher tool buttons and states */
+QToolButton[quickAppButton="true"] {
+    background-color: rgba(@ACCENT_RGB@, 12);
+    border: 1px solid rgba(@ACCENT_RGB@, 42);
+    border-radius: 13px;
+    color: @TEXT_PRIMARY@;
+    padding: 6px;
+}
+
+QToolButton[quickAppButton="true"][hoverEffectsEnabled="true"]:hover {
+    background-color: @ACCENT_HOVER@;
+    border-color: @ACCENT@;
+}
+
+QToolButton[quickAppButton="true"]:pressed {
+    background-color: @ACCENT_SURFACE@;
+}
+
+QToolButton[quickAppButton="true"]:focus {
+    border: 2px solid @ACCENT@;
+}
+
+QToolButton[quickAppButton="true"]:disabled {
+    background-color: rgba(@ACCENT_RGB@, 5);
+    border-color: rgba(@ACCENT_RGB@, 20);
+    color: @TEXT_SECONDARY@;
+}
+
+QLabel#quickAppLauncherEmptyState {
+    color: @TEXT_SECONDARY@;
+    font-size: 14px;
+    min-height: 180px;
+}
+
+QLabel#quickAppLauncherNotice {
+    background-color: rgba(255, 145, 216, 18);
+    border: 1px solid rgba(255, 145, 216, 65);
+    border-radius: 10px;
+    color: @TEXT_ERROR@;
+    padding: 9px 12px;
+}
+
+QLabel#quickAppLauncherFeedback {
+    color: @ACCENT@;
+    padding: 4px 2px;
+}
+
+QLabel#quickAppLauncherFeedback[failed="true"] {
+    color: @TEXT_ERROR@;
+}

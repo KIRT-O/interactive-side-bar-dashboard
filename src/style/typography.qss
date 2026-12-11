@@ -1,0 +1,11 @@
+/* Typography - labels, titles, placeholders */
+QLabel#pageTitle {
+    color: @TEXT_HEADING@;
+    font-size: 17px;
+    font-weight: 600;
+}
+
+QLabel#pagePlaceholder {
+    color: @TEXT_SECONDARY@;
+    font-size: 13px;
+}

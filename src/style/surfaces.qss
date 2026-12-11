@@ -1,0 +1,7 @@
+/* Power action and quick app launcher surfaces */
+QFrame#powerActionSurface,
+QFrame#quickAppLauncherSurface {
+    background: @CARD_BACKGROUND@;
+    border: 1px solid @CARD_BORDER_COLOR@;
+    border-radius: 18px;
+}

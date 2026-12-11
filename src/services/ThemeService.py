@@ -110,11 +110,13 @@ class ThemeService(QObject):
             if settings is not None
             else QSettings("InteractiveSideBar", "InteractiveSideBar")
         )
-        self._stylesheet_template = (
-            Path(__file__).resolve().parents[1]
-            / "style"
-            / "sidebar.qss"
-        ).read_text(encoding="utf-8")
+        # The stylesheet is split by area under style/. Files are merged in
+        # alphabetical order, so a later file can override an earlier one.
+        style_dir = Path(__file__).resolve().parents[1] / "style"
+        self._stylesheet_template = "\n\n".join(
+            path.read_text(encoding="utf-8")
+            for path in sorted(style_dir.glob("*.qss"))
+        )
         self._theme_key = self._load_theme_key()
         self._surface_style = self._load_surface_style()
 

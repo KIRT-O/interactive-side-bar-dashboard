@@ -1,0 +1,50 @@
+/* Home page tool tiles */
+QPushButton#hardwareInfoTile,
+QPushButton#powerControlsTile,
+QPushButton#quickAppLauncherTile,
+QPushButton#mediaPlayerTile {
+    background: @CARD_BACKGROUND@;
+    border: 1px solid @CARD_BORDER_COLOR@;
+    border-radius: 16px;
+    text-align: left;
+}
+
+QPushButton#hardwareInfoTile:hover,
+QPushButton#powerControlsTile:hover,
+QPushButton#quickAppLauncherTile[hoverEffectsEnabled="true"]:hover,
+QPushButton#mediaPlayerTile:hover {
+    background-color: @ACCENT_HOVER@;
+    border-color: @ACCENT@;
+}
+
+QPushButton#hardwareInfoTile:pressed,
+QPushButton#powerControlsTile:pressed,
+QPushButton#quickAppLauncherTile:pressed,
+QPushButton#mediaPlayerTile:pressed {
+    background-color: @ACCENT_SURFACE@;
+}
+
+QPushButton#hardwareInfoTile:focus,
+QPushButton#powerControlsTile:focus,
+QPushButton#quickAppLauncherTile:focus,
+QPushButton#mediaPlayerTile:focus {
+    border: 2px solid @ACCENT@;
+}
+
+QLabel#homeToolTileTitle {
+    color: @TEXT_HEADING@;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+QLabel#homeToolTileDescription {
+    color: @TEXT_SECONDARY@;
+    font-size: 9px;
+}
+
+QLabel#homeToolTileAction {
+    color: @ACCENT@;
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+}

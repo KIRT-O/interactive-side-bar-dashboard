@@ -1,0 +1,73 @@
+/* Power action confirmation dialog */
+QDialog#powerActionConfirmationDialog {
+    background-color: transparent;
+    color: @TEXT_PRIMARY@;
+    font-size: 13px;
+}
+
+QFrame#powerConfirmationSurface {
+    background: @PANEL_BACKGROUND@;
+    border: 1px solid @PANEL_BORDER_COLOR@;
+    border-radius: 20px;
+}
+
+QLabel#powerConfirmationEyebrow {
+    color: @ACCENT@;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+}
+
+QLabel#powerConfirmationTitle {
+    color: @TEXT_HEADING@;
+    font-size: 23px;
+    font-weight: 700;
+}
+
+QLabel#powerConfirmationMessage {
+    color: @TEXT_SECONDARY@;
+    font-size: 14px;
+}
+
+QPushButton#powerConfirmationCancel,
+QPushButton#powerConfirmationConfirm {
+    border-radius: 11px;
+    min-height: 42px;
+    padding: 0 18px;
+}
+
+QPushButton#powerConfirmationCancel {
+    background-color: rgba(@ACCENT_RGB@, 12);
+    border: 1px solid rgba(@ACCENT_RGB@, 45);
+    color: @TEXT_PRIMARY@;
+}
+
+QPushButton#powerConfirmationCancel:hover {
+    background-color: @ACCENT_HOVER@;
+    border-color: @ACCENT@;
+}
+
+QPushButton#powerConfirmationConfirm {
+    background-color: rgba(255, 145, 216, 18);
+    border: 1px solid rgba(255, 145, 216, 90);
+    color: @TEXT_ERROR@;
+    font-weight: 600;
+}
+
+QPushButton#powerConfirmationConfirm:hover {
+    background-color: rgba(255, 145, 216, 34);
+    border-color: @TEXT_ERROR@;
+}
+
+QPushButton#powerConfirmationCancel:pressed {
+    background-color: @ACCENT_SURFACE@;
+}
+
+QPushButton#powerConfirmationConfirm:pressed {
+    background-color: rgba(255, 145, 216, 42);
+}
+
+QPushButton#powerConfirmationCancel:focus,
+QPushButton#powerConfirmationConfirm:focus {
+    border-color: @ACCENT@;
+}

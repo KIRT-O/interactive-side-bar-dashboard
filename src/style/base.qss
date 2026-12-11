@@ -1,0 +1,27 @@
+/* Base window, sidebar surface, activity bar, and page panel */
+QWidget#dashboardWindow {
+    background-color: transparent;
+    color: @TEXT_PRIMARY@;
+    font-size: 13px;
+}
+
+QWidget#sidebarSurface {
+    background: @SURFACE_BACKGROUND@;
+    border: @SURFACE_BORDER@;
+    border-radius: 24px;
+}
+
+QFrame#activityBar,
+QFrame#dragHandle,
+QFrame#pageDragHandle {
+    background-color: transparent;
+    border: none;
+}
+
+QFrame#pagePanel {
+    background-color: transparent;
+    border-left: 1px solid @ACCENT@;
+    border-top: none;
+    border-right: none;
+    border-bottom: none;
+}

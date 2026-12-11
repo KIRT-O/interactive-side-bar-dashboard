@@ -1,0 +1,8 @@
+/* Floating tool window base */
+QWidget[floatingToolWindow="true"] {
+    background: @SURFACE_BACKGROUND@;
+    border: 1px solid @SURFACE_BORDER_COLOR@;
+    border-radius: 24px;
+    color: @TEXT_PRIMARY@;
+    font-size: 13px;
+}

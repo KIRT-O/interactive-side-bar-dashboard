@@ -1,0 +1,5 @@
+/* Media player feedback */
+QLabel#mediaPlayerFeedback {
+    color: @TEXT_ERROR@;
+    font-size: 10px;
+}

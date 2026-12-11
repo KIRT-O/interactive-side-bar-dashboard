@@ -1,0 +1,34 @@
+/* Settings page specific styles */
+QLabel#settingsSectionTitle {
+    color: @TEXT_HEADING@;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+QLabel#settingsDescription {
+    color: @TEXT_SECONDARY@;
+    font-size: 13px;
+}
+
+QLabel#settingsError {
+    color: @TEXT_ERROR@;
+    font-size: 13px;
+}
+
+QRadioButton {
+    color: @TEXT_PRIMARY@;
+    spacing: 10px;
+    min-height: 28px;
+}
+
+QRadioButton:focus {
+    border: 1px solid @ACCENT@;
+    border-radius: 6px;
+}
+
+QRadioButton::indicator {
+    width: 16px;
+    height: 16px;
+    border-radius: 9px;
+    background-color: transparent;
+}

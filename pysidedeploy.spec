@@ -104,7 +104,7 @@ macos.permissions =
 mode = standalone
 
 # specify any extra nuitka arguments
-extra_args = --quiet --noinclude-qt-translations --assume-yes-for-downloads --include-data-files=src/style/sidebar.qss=src/style/sidebar.qss
+extra_args = --quiet --noinclude-qt-translations --assume-yes-for-downloads --include-data-dir=src/style=src/style
 
 [buildozer]
 
