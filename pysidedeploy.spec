@@ -1,7 +1,7 @@
 [app]
 
 # title of your application
-title = pyside_app_demo
+title = interactive_side_bar
 
 # project root directory. default = The parent directory of input_file
 project_dir = .
@@ -10,13 +10,15 @@ project_dir = .
 input_file = main.py
 
 # directory where the executable output is generated
-exec_directory = .
+# resolution is relative to the current working directory, so run the build
+# from the project root; everything built lands in dist/
+exec_directory = dist
 
 # path to the project file relative to project_dir
 project_file = 
 
 # application icon
-icon = D:\myprograms\Coding\VSCode\MyProject\interactive_side_bar\.venv\Lib\site-packages\PySide6\scripts\deploy_lib\pyside_icon.ico
+icon = 
 
 [python]
 
@@ -104,7 +106,7 @@ macos.permissions =
 mode = standalone
 
 # specify any extra nuitka arguments
-extra_args = --quiet --noinclude-qt-translations --assume-yes-for-downloads --include-data-dir=src/style=src/style
+extra_args = --quiet --noinclude-qt-translations --assume-yes-for-downloads --include-data-dir=src/style=src/style --windows-console-mode=disable --include-package-data=winrt.windows.foundation --include-package-data=winrt.windows.foundation.collections --include-package-data=winrt.windows.media.control --include-package-data=winrt.windows.storage.streams --output-filename=InteractiveSideBar.exe
 
 [buildozer]
 
