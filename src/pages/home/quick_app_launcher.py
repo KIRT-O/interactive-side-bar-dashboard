@@ -25,6 +25,7 @@ from src.services.motion import hover_animations_enabled
 class QuickAppLauncherWindow(FloatingToolWindow):
     _APP_COLUMNS = 4
     _APP_BUTTON_SIZE = 84
+    _MINIMUM_SIZE = (640, 360)
 
     def __init__(
         self,

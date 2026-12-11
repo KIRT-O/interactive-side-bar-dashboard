@@ -178,6 +178,7 @@ class _PowerActionIcon(QWidget):
 
 # Presents confirmed system power actions inside the shared floating shell.
 class PowerControlsWindow(FloatingToolWindow):
+    _MINIMUM_SIZE = (600, 460)
     _ACTION_DETAILS = {
         PowerAction.SHUTDOWN: (
             "Shut down",

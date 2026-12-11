@@ -1,4 +1,4 @@
-from PySide6.QtCore import QObject, QPropertyAnimation, Qt
+from PySide6.QtCore import QObject, QPropertyAnimation, QSize, Qt
 from PySide6.QtGui import QGuiApplication, QKeyEvent, QMouseEvent
 from PySide6.QtWidgets import (
     QFrame,
@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
 )
 
 from src.components.CursorSpotlight import CursorSpotlightOverlay
+from src.components.WindowResizeHandles import WindowResizeHandles
 from src.services.ThemeService import ThemeService
 from src.services.motion import (
     FLOATING_WINDOW_ENTER_DURATION_MS,
@@ -42,6 +43,7 @@ class FloatingToolWindow(QMainWindow):
     _SIDEBAR_GAP = 16
     _WINDOW_SIZE_RATIO = 0.84
     _VISIBLE_EDGE_RATIO = 0.9
+    _MINIMUM_SIZE = (420, 320)
 
     def __init__(
         self,
@@ -107,9 +109,14 @@ class FloatingToolWindow(QMainWindow):
             self,
             theme_service,
         )
+        self._resize_handles = WindowResizeHandles(self)
 
     def show_floating(self, animate: bool = True) -> None:
-        was_visible = self.isVisible()
+        if self.isVisible():
+            self.raise_()
+            self.activateWindow()
+            return
+
         parent = self.parentWidget()
         owner = parent.window() if parent is not None else None
         screen = (
@@ -158,10 +165,9 @@ class FloatingToolWindow(QMainWindow):
                 )
                 x = owner_bounds.left() - self._SIDEBAR_GAP - width
 
+        self._apply_resize_limits(width, height)
         self.setGeometry(x, y, width, height)
-        animate_entrance = (
-            animate and not was_visible and widget_animations_enabled()
-        )
+        animate_entrance = animate and widget_animations_enabled()
         if animate_entrance:
             self.setWindowOpacity(0.0)
         self.show()
@@ -169,6 +175,21 @@ class FloatingToolWindow(QMainWindow):
         self.activateWindow()
         if animate_entrance:
             self._animate_window_entrance()
+
+    def _apply_resize_limits(self, width: int, height: int) -> None:
+        # The window opens at its largest allowed size: the user can only
+        # shrink it, and never below the size its content needs.
+        self.setMaximumSize(width, height)
+        layout = self.layout()
+        if layout is not None:
+            layout.activate()
+        hint = self.minimumSizeHint()
+        self.setMinimumSize(
+            QSize(
+                min(width, max(self._MINIMUM_SIZE[0], hint.width())),
+                min(height, max(self._MINIMUM_SIZE[1], hint.height())),
+            )
+        )
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
         if event.key() == Qt.Key.Key_Escape:

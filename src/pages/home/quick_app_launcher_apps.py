@@ -17,9 +17,4 @@ QUICK_APPS: tuple[QuickAppEntry, ...] = (
     #     executable_path=Path(r"C:\Path\To\Application.exe"),
     #     icon_path=Path(r"C:\Path\To\Application.ico"),
     # ),
-    QuickAppEntry(
-        name="Helium",
-        executable_path=Path(r"C:\\Users\\RS\\AppData\\Local\\imput\\Helium\\Application\\chrome.exe"),
-        icon_path=Path(r"C:\Users\RS\AppData\Local\imput\Helium\Application\0.22.7.1\VisualElements\\Logo.png"),
-    ),
 )

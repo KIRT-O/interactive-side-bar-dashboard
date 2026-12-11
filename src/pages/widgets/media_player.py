@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
 
 from src.components.CursorSpotlight import CursorSpotlightOverlay
 from src.components.HomeToolTile import HomeToolTile
+from src.components.WindowResizeHandles import WindowResizeHandles
 from src.services.MediaSessionService import (
     MediaSessionService,
     MediaSessionSnapshot,
@@ -225,6 +226,7 @@ class _MediaControlButton(QPushButton):
 # Shows and controls the active Windows media session in a movable mini-window.
 class MediaPlayerWindow(QWidget):
     _WINDOW_SIZE = (560, 270)
+    _MINIMUM_SIZE = (442, 260)
 
     def __init__(
         self,
@@ -241,7 +243,8 @@ class MediaPlayerWindow(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-        self.setFixedSize(*self._WINDOW_SIZE)
+        self.setMaximumSize(*self._WINDOW_SIZE)
+        self.setMinimumSize(*self._MINIMUM_SIZE)
         self._theme_service = theme_service
         self._media_service = media_service or MediaSessionService(self)
         self._current_snapshot: MediaSessionSnapshot | None = None
@@ -257,6 +260,7 @@ class MediaPlayerWindow(QWidget):
             self._surface,
             theme_service,
         )
+        self._resize_handles = WindowResizeHandles(self)
         self._media_service.start()
 
     def _build_content(self) -> None:
