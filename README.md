@@ -15,13 +15,6 @@ contains the shared layout and state styling.
 
 you can move it anywhere, moving it back near the left edge, it will snaps back to that edge.
 
-# Add apps for "quick_app_launcher"
-in the file:
-```
-src/pages/home/quick_app_launcher_apps.py
-```
-and folow the comments in the function `QUICK_APPS`
-
 Run the application with:
 
 ```powershell

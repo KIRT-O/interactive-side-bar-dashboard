@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (
 
 from src.services.ThemeService import ThemeService
 
-ToolGlyph = Literal["hardware", "power", "launcher", "media"]
+ToolGlyph = Literal["hardware", "power", "media"]
 
 
 class _ToolGlyph(QWidget):
@@ -63,9 +63,6 @@ class _ToolGlyph(QWidget):
             painter.drawEllipse(QRectF(7, 20, 10, 7))
             painter.drawEllipse(QRectF(17, 17, 10, 7))
             return
-
-        for x, y in ((5, 5), (20, 5), (5, 20), (20, 20)):
-            painter.drawRoundedRect(QRectF(x, y, 11, 11), 2, 2)
 
 
 # Keeps Home tool tiles visually consistent while leaving page layout in HomePage.

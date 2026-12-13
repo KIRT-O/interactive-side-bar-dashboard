@@ -1,7 +1,6 @@
 /* Home page tool tiles */
 QPushButton#hardwareInfoTile,
 QPushButton#powerControlsTile,
-QPushButton#quickAppLauncherTile,
 QPushButton#mediaPlayerTile {
     background: @CARD_BACKGROUND@;
     border: 1px solid @CARD_BORDER_COLOR@;
@@ -11,7 +10,6 @@ QPushButton#mediaPlayerTile {
 
 QPushButton#hardwareInfoTile:hover,
 QPushButton#powerControlsTile:hover,
-QPushButton#quickAppLauncherTile[hoverEffectsEnabled="true"]:hover,
 QPushButton#mediaPlayerTile:hover {
     background-color: @ACCENT_HOVER@;
     border-color: @ACCENT@;
@@ -19,14 +17,12 @@ QPushButton#mediaPlayerTile:hover {
 
 QPushButton#hardwareInfoTile:pressed,
 QPushButton#powerControlsTile:pressed,
-QPushButton#quickAppLauncherTile:pressed,
 QPushButton#mediaPlayerTile:pressed {
     background-color: @ACCENT_SURFACE@;
 }
 
 QPushButton#hardwareInfoTile:focus,
 QPushButton#powerControlsTile:focus,
-QPushButton#quickAppLauncherTile:focus,
 QPushButton#mediaPlayerTile:focus {
     border: 2px solid @ACCENT@;
 }

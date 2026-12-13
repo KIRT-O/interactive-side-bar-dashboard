@@ -3,8 +3,7 @@ QWidget#floatingToolContent,
 QWidget#monitorContent,
 QFrame#floatingToolHeader,
 QFrame#monitorHeader,
-QWidget#metricsGrid,
-QWidget#quickAppLauncherGrid {
+QWidget#metricsGrid {
     background-color: transparent;
     border: none;
 }
@@ -25,8 +24,7 @@ QLabel#monitorTitle {
 }
 
 QLabel#floatingToolStatus,
-QLabel#monitorLiveStatus,
-QLabel#quickAppLauncherStatus {
+QLabel#monitorLiveStatus {
     background-color: rgba(@ACCENT_RGB@, 20);
     border: 1px solid rgba(@ACCENT_RGB@, 70);
     border-radius: 11px;
@@ -67,8 +65,7 @@ QPushButton#monitorCloseButton:focus {
     border-color: @ACCENT@;
 }
 
-QScrollArea#metricsScroll,
-QScrollArea#quickAppLauncherScroll {
+QScrollArea#metricsScroll {
     background-color: transparent;
     border: none;
 }

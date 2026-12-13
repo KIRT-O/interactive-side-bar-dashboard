@@ -3,7 +3,6 @@ from PySide6.QtWidgets import QFrame, QGridLayout, QWidget
 
 from src.components.HomeToolTile import HomeToolTile
 from src.pages.home.power_controls import PowerControlsTile
-from src.pages.home.quick_app_launcher import QuickAppLauncherTile
 from src.pages.home.system_monitor import HardwareInfoWindow
 from src.services.ThemeService import ThemeService
 
@@ -41,13 +40,8 @@ class HomePage(QFrame):
             parent=self,
         )
         self._power_controls_tile = PowerControlsTile(theme_service, self)
-        self._quick_app_launcher_tile = QuickAppLauncherTile(
-            theme_service,
-            self,
-        )
         layout.addWidget(self._hardware_info_tile, 0, 0)
         layout.addWidget(self._power_controls_tile, 0, 1)
-        layout.addWidget(self._quick_app_launcher_tile, 1, 0)
         self._hardware_info_tile.clicked.connect(self._open_monitor)
 
     def _open_monitor(self) -> None:
