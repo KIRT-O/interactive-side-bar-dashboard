@@ -21,12 +21,19 @@ from PySide6.QtWidgets import (
 
 from src.components.CursorSpotlight import CursorSpotlightOverlay
 from src.components.HomeToolTile import HomeToolTile
+from src.components.ThemeReveal import reveal_theme_change
 from src.components.WindowResizeHandles import WindowResizeHandles
 from src.services.MediaSessionService import (
     MediaSessionService,
     MediaSessionSnapshot,
 )
 from src.services.ThemeService import ThemeService
+from src.services.motion import (
+    FEEDBACK_FADE_DURATION_MS,
+    PAGE_TRANSITION_DURATION_MS,
+    fade_in_widget,
+    widget_animations_enabled,
+)
 
 
 class _MediaPlayerDragRegion(QFrame):
@@ -490,7 +497,7 @@ class MediaPlayerWindow(QWidget):
         if not self._persistent_error:
             self._feedback.hide()
         self._state_panel.hide()
-        self._media_panel.show()
+        self._show_media_panel()
         self._playback_state.setText(
             "PLAYING" if snapshot.is_playing else "PAUSED"
         )
@@ -529,8 +536,11 @@ class MediaPlayerWindow(QWidget):
 
     def _show_command_error(self, message: str) -> None:
         self._persistent_error = True
+        was_visible = self._feedback.isVisible()
         self._feedback.setText(message)
         self._feedback.show()
+        if not was_visible:
+            self._fade_in(self._feedback, FEEDBACK_FADE_DURATION_MS)
 
     def _show_state(
         self,
@@ -544,7 +554,25 @@ class MediaPlayerWindow(QWidget):
         self._state_detail.setText(detail)
         self._playback_state.setText(status)
         self._retry_button.setVisible(retry)
-        self._state_panel.show()
+        if self._state_panel.isHidden():
+            self._state_panel.show()
+            self._fade_in(
+                self._state_panel,
+                PAGE_TRANSITION_DURATION_MS,
+            )
+
+    def _show_media_panel(self) -> None:
+        if self._media_panel.isHidden():
+            self._media_panel.show()
+            self._fade_in(
+                self._media_panel,
+                PAGE_TRANSITION_DURATION_MS,
+            )
+
+    def _fade_in(self, widget: QWidget, duration_ms: int) -> None:
+        if not widget_animations_enabled():
+            return
+        fade_in_widget(widget, self, duration_ms)
 
     def _request_command(self, command: str) -> None:
         self._persistent_error = False
@@ -555,7 +583,13 @@ class MediaPlayerWindow(QWidget):
         self._artwork.set_artwork(artwork_data)
 
     def _apply_theme(self, _theme_key: str = "") -> None:
-        self.setStyleSheet(self._theme_service.stylesheet())
+        reveal_theme_change(
+            self,
+            self._theme_service,
+            lambda: self.setStyleSheet(
+                self._theme_service.stylesheet()
+            ),
+        )
 
     @staticmethod
     def _format_time(milliseconds: int) -> str:

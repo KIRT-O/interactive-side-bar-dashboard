@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
 )
 
 from src.components.CursorSpotlight import CursorSpotlightOverlay
+from src.components.ThemeReveal import reveal_theme_change
 from src.services.PowerControlService import PowerAction
 from src.services.ThemeService import ThemeService
 from src.services.motion import (
@@ -139,4 +140,10 @@ class PowerActionConfirmationDialog(QDialog):
         super().keyPressEvent(event)
 
     def _apply_theme(self, _theme_key: str = "") -> None:
-        self.setStyleSheet(self._theme_service.stylesheet())
+        reveal_theme_change(
+            self,
+            self._theme_service,
+            lambda: self.setStyleSheet(
+                self._theme_service.stylesheet()
+            ),
+        )

@@ -9,6 +9,7 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QWidget
 
+from src.components.ThemeReveal import reveal_theme_change
 from src.components.WindowResizeHandles import WindowResizeHandles
 from src.services.ThemeService import ThemeService
 from src.services.motion import (
@@ -67,7 +68,11 @@ class MainWindowController(QObject):
         self._window.setStyleSheet(self._theme_service.stylesheet())
 
     def _on_theme_changed(self, _theme_key: str) -> None:
-        self._apply_stylesheet()
+        reveal_theme_change(
+            self._window,
+            self._theme_service,
+            self._apply_stylesheet,
+        )
 
     def set_window_width(
         self,

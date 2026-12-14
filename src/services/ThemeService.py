@@ -1,7 +1,7 @@
 import logging
 from pathlib import Path
 
-from PySide6.QtCore import QObject, QSettings, Signal
+from PySide6.QtCore import QObject, QPoint, QSettings, Signal
 from PySide6.QtGui import QColor
 
 _THEMES = {
@@ -28,6 +28,12 @@ _THEMES = {
         "accent": "#FF9A4A",
         "selected": "#4E321C",
         "hover": "#3A2919",
+    },
+    "red": {
+        "label": "Neon Crimson",
+        "accent": "#FF4A5E",
+        "selected": "#4A1C24",
+        "hover": "#37161C",
     },
     "deep_blue": {
         "label": "Deep Blue",
@@ -119,10 +125,16 @@ class ThemeService(QObject):
         )
         self._theme_key = self._load_theme_key()
         self._surface_style = self._load_surface_style()
+        self._change_origin: QPoint | None = None
 
     @property
     def theme_key(self) -> str:
         return self._theme_key
+
+    @property
+    def change_origin(self) -> QPoint | None:
+        """Global point of the control that last changed the theme."""
+        return self._change_origin
 
     @property
     def surface_style(self) -> str:
@@ -150,23 +162,33 @@ class ThemeService(QObject):
     def available_surface_styles(self) -> tuple[tuple[str, str], ...]:
         return (("classic", "Classic"), ("glassmorphism", "Glassmorphism"))
 
-    def set_theme(self, theme_key: str) -> None:
+    def set_theme(
+        self,
+        theme_key: str,
+        origin: QPoint | None = None,
+    ) -> None:
         if theme_key not in _THEMES:
             raise ValueError(f"Unknown sidebar theme: {theme_key}")
         if theme_key == self._theme_key:
             return
 
         self._theme_key = theme_key
+        self._change_origin = origin
         self._save_value("appearance/theme", theme_key)
         self.theme_changed.emit(theme_key)
 
-    def set_surface_style(self, surface_style: str) -> None:
+    def set_surface_style(
+        self,
+        surface_style: str,
+        origin: QPoint | None = None,
+    ) -> None:
         if surface_style not in _SURFACE_STYLES:
             raise ValueError(f"Unknown surface style: {surface_style}")
         if surface_style == self._surface_style:
             return
 
         self._surface_style = surface_style
+        self._change_origin = origin
         self._save_value("appearance/surface_style", surface_style)
         self.surface_style_changed.emit(surface_style)
         self.theme_changed.emit(self._theme_key)

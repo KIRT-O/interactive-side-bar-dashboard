@@ -1,4 +1,4 @@
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QPoint, Qt
 from PySide6.QtWidgets import (
     QButtonGroup,
     QFrame,
@@ -135,7 +135,14 @@ class SettingsPage(QWidget):
 
     def _select_theme(self, theme_key: str, checked: bool) -> None:
         if checked:
-            self._theme_service.set_theme(theme_key)
+            self._theme_service.set_theme(
+                theme_key,
+                origin=self._button_centre(self._theme_buttons[theme_key]),
+            )
+
+    @staticmethod
+    def _button_centre(button: QWidget) -> QPoint:
+        return button.mapToGlobal(button.rect().center())
 
     def _set_selected_theme(self, theme_key: str) -> None:
         button = self._theme_buttons.get(theme_key)
@@ -148,7 +155,12 @@ class SettingsPage(QWidget):
         checked: bool,
     ) -> None:
         if checked:
-            self._theme_service.set_surface_style(surface_style)
+            self._theme_service.set_surface_style(
+                surface_style,
+                origin=self._button_centre(
+                    self._surface_style_buttons[surface_style]
+                ),
+            )
 
     def _set_selected_surface_style(self, surface_style: str) -> None:
         button = self._surface_style_buttons.get(surface_style)

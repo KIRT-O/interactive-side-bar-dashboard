@@ -3,8 +3,14 @@ from PySide6.QtCore import (
     QObject,
     QPointF,
     QPropertyAnimation,
+    QTimer,
 )
-from PySide6.QtWidgets import QApplication, QStyle
+from PySide6.QtWidgets import (
+    QApplication,
+    QGraphicsOpacityEffect,
+    QStyle,
+    QWidget,
+)
 
 PANEL_EXPAND_DURATION_MS = 220
 PANEL_COLLAPSE_DURATION_MS = 160
@@ -12,6 +18,8 @@ ICON_FEEDBACK_DURATION_MS = 120
 PAGE_TRANSITION_DURATION_MS = 180
 FLOATING_WINDOW_ENTER_DURATION_MS = 220
 METRIC_CARD_STAGGER_MS = 45
+FEEDBACK_FADE_DURATION_MS = 150
+THEME_REVEAL_DURATION_MS = 360
 
 
 def widget_animations_enabled() -> bool:
@@ -52,3 +60,44 @@ def create_opacity_animation(
     animation.setEndValue(1.0)
     animation.setEasingCurve(ui_easing_curve())
     return animation
+
+
+def fade_in_widget(
+    widget: QWidget,
+    owner: QObject,
+    duration_ms: int,
+) -> QPropertyAnimation:
+    """Fades a widget in and drops the graphics effect when it finishes."""
+    effect = QGraphicsOpacityEffect(widget)
+    effect.setOpacity(0.0)
+    widget.setGraphicsEffect(effect)
+    animation = create_opacity_animation(
+        effect,
+        b"opacity",
+        owner,
+        duration_ms,
+    )
+    animation.finished.connect(
+        lambda: _release_fade(widget, effect, animation)
+    )
+    animation.start()
+    return animation
+
+
+def _release_fade(
+    widget: QWidget,
+    effect: QGraphicsOpacityEffect,
+    animation: QPropertyAnimation,
+) -> None:
+    animation.deleteLater()
+    # The effect owns the animation target, so remove it after the signal
+    # returns and the animation can no longer read from it.
+    QTimer.singleShot(0, lambda: _drop_effect(widget, effect))
+
+
+def _drop_effect(
+    widget: QWidget,
+    effect: QGraphicsOpacityEffect,
+) -> None:
+    if widget.graphicsEffect() is effect:
+        widget.setGraphicsEffect(None)

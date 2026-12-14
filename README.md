@@ -8,7 +8,9 @@ Select Home, Development, Gaming, or Productivity to show that page's placeholde
 panel and select it again to close the panel Drag the top of the rail or page
 header to reposition the sidebar; it stays at the size you choose while moving.
 
-**Open Settings** to choose Cyber Cyan, Neon Lime, or Neon Magenta.
+**Open Settings** to choose Cyber Cyan, Neon Lime, Neon Magenta, Neon
+Crimson, Cyberpunk, or one of the Deep palettes. A new palette spreads out
+from the option you press into every open window.
 
 Theme palettes are managed in `src/services/ThemeService.py`; the QSS file
 contains the shared layout and state styling.

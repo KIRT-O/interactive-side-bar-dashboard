@@ -1,6 +1,12 @@
 from typing import Literal
 
-from PySide6.QtCore import QPointF, QRectF, Qt
+from PySide6.QtCore import (
+    Property,
+    QPointF,
+    QPropertyAnimation,
+    QRectF,
+    Qt,
+)
 from PySide6.QtGui import QKeyEvent, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import (
     QHBoxLayout,
@@ -12,6 +18,11 @@ from PySide6.QtWidgets import (
 )
 
 from src.services.ThemeService import ThemeService
+from src.services.motion import (
+    ICON_FEEDBACK_DURATION_MS,
+    ui_easing_curve,
+    widget_animations_enabled,
+)
 
 ToolGlyph = Literal["hardware", "power", "media"]
 
@@ -26,12 +37,41 @@ class _ToolGlyph(QWidget):
         super().__init__(parent)
         self._theme_service = theme_service
         self._glyph = glyph
+        self._press_scale = 1.0
         self.setFixedSize(36, 36)
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self._scale_animation = QPropertyAnimation(
+            self,
+            b"press_scale",
+            self,
+        )
+        self._scale_animation.setDuration(ICON_FEEDBACK_DURATION_MS)
+        self._scale_animation.setEasingCurve(ui_easing_curve())
+
+    @Property(float)
+    def press_scale(self) -> float:
+        return self._press_scale
+
+    @press_scale.setter
+    def press_scale(self, value: float) -> None:
+        self._press_scale = value
+        self.update()
+
+    def animate_press(self, pressed: bool) -> None:
+        if not widget_animations_enabled():
+            return
+        self._scale_animation.stop()
+        self._scale_animation.setStartValue(self._press_scale)
+        self._scale_animation.setEndValue(0.94 if pressed else 1.0)
+        self._scale_animation.start()
 
     def paintEvent(self, _event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        centre = self.rect().center()
+        painter.translate(centre)
+        painter.scale(self._press_scale, self._press_scale)
+        painter.translate(-centre)
         painter.setPen(
             QPen(
                 self._theme_service.accent_color,
@@ -123,10 +163,20 @@ class HomeToolTile(QPushButton):
         tile_layout.addLayout(footer)
 
         theme_service.theme_changed.connect(self._update_glyph)
+        self.pressed.connect(self._press_glyph)
+        self.released.connect(self._release_glyph)
 
     @property
     def keyboard_activation(self) -> bool:
         return self._keyboard_activation
+
+    def _press_glyph(self) -> None:
+        if self._keyboard_activation:
+            return
+        self._glyph.animate_press(True)
+
+    def _release_glyph(self) -> None:
+        self._glyph.animate_press(False)
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
         if event.key() in (
