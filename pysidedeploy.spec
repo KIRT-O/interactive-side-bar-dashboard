@@ -11,7 +11,7 @@ input_file = main.py
 
 # directory where the executable output is generated
 # resolution is relative to the current working directory, so run the build
-# from the project root; everything built lands in dist/
+# from the project root everything built lands in dist/
 exec_directory = dist
 
 # path to the project file relative to project_dir

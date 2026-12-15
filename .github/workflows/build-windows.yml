@@ -39,12 +39,14 @@ jobs:
       - name: Package application
         shell: pwsh
         run: |
-          $dist = Get-ChildItem -Directory -Filter "*.dist" |
+          $dist = Get-ChildItem -Path . -Directory -Recurse -Filter "*.dist" |
             Select-Object -First 1
 
           if (-not $dist) {
             throw "Build output .dist folder was not found!"
           }
+
+          Write-Host "Found build output at $($dist.FullName)"
 
           Compress-Archive `
             -Path "$($dist.FullName)\*" `
