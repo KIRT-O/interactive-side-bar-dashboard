@@ -80,6 +80,7 @@ browser).
 - ⚡ **Power Controls** — shut down, restart, sleep and hibernate, with a confirmation dialog.
 - 🔥 **Streak calendar** — click the days you finish your goal and watch your daily streak grow.
 - 📝 **Daily notes** — write a Markdown note for any day. Each note is saved as a `.md` file. Pick a black, white or theme background for each note.
+- 🪟 **Floating calendar and notes** — open the calendar or any note as its own movable, resizable window. You can move, resize and keep many note windows open at the same time.
 - 🎵 **Media Player** — show the current track or video, with previous / play / pause / next controls.
 - 💾 **Remembers your theme** — your accent palette, surface style, streak and notes are saved between runs.
 
@@ -109,10 +110,13 @@ browser).
 | Open Power Controls | Home → **Power Controls** → **OPEN CONTROLS** |
 | Open Media Player | Widgets → **Media Player** → **OPEN PLAYER** |
 | Mark a day | Productivity → click a day on the calendar |
+| Open the floating calendar | Productivity → **Open calendar** |
+| Open the notes shown on the page as floating windows | Productivity → **Open notes** |
 | Add a note | Productivity → **Add today's note**, or right-click a day → **Add note** |
 | Preview a note | Productivity → **Preview** on the note card |
 | Change a note background | Productivity → **Theme ▾** on the note card → pick **Theme**, **Black** or **White** |
-| Show or delete a note | Right-click a day on the calendar → **Show note** or **Delete note** |
+| Show or delete a note | Right-click a day on the calendar → **Show note** shows the note in the sidebar and opens its floating window, **Delete note** removes it |
+| Move or resize a floating window | Drag its header to move it. Drag an edge or corner to resize it. Press **Esc** or **×** to close it. |
 | Change theme | Settings → choose an accent palette |
 | Change surface style | Settings → choose **Classic** or **Glassmorphism** |
 

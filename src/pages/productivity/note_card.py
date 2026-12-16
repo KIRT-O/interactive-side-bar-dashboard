@@ -40,17 +40,23 @@ class NoteCard(QFrame):
         day: date,
         note_service: NoteService,
         parent: QWidget | None = None,
+        floating: bool = False,
     ) -> None:
         super().__init__(parent)
         self._day = day
         self._service = note_service
+        self._floating = floating
         self._preview = False
         self._dirty = False
         self._markdown = ""
         self.setObjectName("noteCard")
+        if floating:
+            self.setProperty("floating", True)
         self.setSizePolicy(
             QSizePolicy.Policy.Expanding,
-            QSizePolicy.Policy.Maximum,
+            QSizePolicy.Policy.Expanding
+            if floating
+            else QSizePolicy.Policy.Maximum,
         )
         self.setMinimumWidth(240)
         self.setAccessibleName(
@@ -71,6 +77,7 @@ class NoteCard(QFrame):
             f"{day.strftime('%B')} {day.day}, {day.year}"
         )
         header.addWidget(self._day_label, 1)
+        header.addStretch(1)
 
         self._preview_button = QPushButton("Preview", self)
         self._preview_button.setObjectName("notePreviewButton")
@@ -90,6 +97,9 @@ class NoteCard(QFrame):
         self._close_button.clicked.connect(self._request_close)
         header.addWidget(self._close_button)
         layout.addLayout(header)
+        if floating:
+            self._day_label.hide()
+            self._close_button.hide()
 
         toolbar = QHBoxLayout()
         toolbar.setContentsMargins(0, 0, 0, 0)
@@ -116,7 +126,13 @@ class NoteCard(QFrame):
         self._editor.setAcceptRichText(False)
         self._editor.setTabChangesFocus(True)
         self._editor.setMinimumHeight(120)
-        self._editor.setMaximumHeight(170)
+        if not floating:
+            self._editor.setMaximumHeight(170)
+        else:
+            self._editor.setSizePolicy(
+                QSizePolicy.Policy.Expanding,
+                QSizePolicy.Policy.Expanding,
+            )
         self._editor.setPlaceholderText(
             "Write your note in Markdown.\n"
             "# Heading\n"
@@ -124,12 +140,13 @@ class NoteCard(QFrame):
             "- list item"
         )
         self._editor.installEventFilter(self)
-        layout.addWidget(self._editor)
+        layout.addWidget(self._editor, 1)
 
         text = self._service.note_text(day)
         self._markdown = text
         self._editor.setPlainText(text)
         self._editor.textChanged.connect(self._queue_save)
+        self._service.note_written.connect(self._sync_text)
         self._update_background_button()
         self._apply_background(self._background_mode)
 
@@ -166,6 +183,26 @@ class NoteCard(QFrame):
         ):
             self.flush()
         return super().eventFilter(watched, event)
+
+    def _sync_text(self, day: date) -> None:
+        if day != self._day or not self._service.has_note(day):
+            return
+        text = self._service.note_text(day)
+        current = (
+            self._markdown
+            if self._preview
+            else self._editor.toPlainText()
+        )
+        if current == text or self._dirty or self._editor.hasFocus():
+            return
+        self._save_timer.stop()
+        self._markdown = text
+        self._editor.blockSignals(True)
+        if self._preview:
+            self._editor.setMarkdown(text)
+        else:
+            self._editor.setPlainText(text)
+        self._editor.blockSignals(False)
 
     def _day_text(self) -> str:
         if self._day == date.today():

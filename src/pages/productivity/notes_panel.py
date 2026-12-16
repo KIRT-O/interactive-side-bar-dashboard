@@ -17,6 +17,7 @@ from src.services.NoteService import NoteService
 # Lists the open note cards and owns the note actions under the calendar.
 class NotesPanel(QWidget):
     card_shown = Signal(object)
+    shown_changed = Signal()
 
     def __init__(
         self,
@@ -74,10 +75,15 @@ class NotesPanel(QWidget):
         layout.addWidget(self._error_label)
 
         note_service.persistence_error.connect(self._show_error)
+        note_service.note_removed.connect(self._note_removed)
         application = QApplication.instance()
         if application is not None:
             application.aboutToQuit.connect(self._flush_all)
         self._update_empty_state()
+
+    @property
+    def shown_days(self) -> tuple[date, ...]:
+        return tuple(sorted(self._cards))
 
     def add_note(self, day: date) -> None:
         if day > date.today():
@@ -114,6 +120,7 @@ class NotesPanel(QWidget):
         self._cards_layout.insertWidget(position, card)
         self._cards[day] = card
         self._update_empty_state()
+        self.shown_changed.emit()
         return card
 
     def _hide_card(self, day: date) -> None:
@@ -125,6 +132,10 @@ class NotesPanel(QWidget):
             self._service.delete_note(day)
         self._remove_card(day)
 
+    def _note_removed(self, day: date) -> None:
+        if day in self._cards:
+            self._remove_card(day)
+
     def _remove_card(self, day: date) -> None:
         card = self._cards.pop(day, None)
         if card is None:
@@ -133,6 +144,7 @@ class NotesPanel(QWidget):
         card.setParent(None)
         card.deleteLater()
         self._update_empty_state()
+        self.shown_changed.emit()
 
     def _update_empty_state(self) -> None:
         self._empty_label.setVisible(not self._cards)

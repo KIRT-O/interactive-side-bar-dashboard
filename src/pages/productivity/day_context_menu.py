@@ -29,7 +29,9 @@ class DayContextMenu(QMenu):
         )
 
         self._show_action = self.addAction("Show note")
-        self._show_action.setToolTip("Show this note under the calendar")
+        self._show_action.setToolTip(
+            "Show this note in the sidebar and in a floating window"
+        )
         self._show_action.setEnabled(has_note)
         self._show_action.triggered.connect(
             lambda: self.show_requested.emit(self._day)

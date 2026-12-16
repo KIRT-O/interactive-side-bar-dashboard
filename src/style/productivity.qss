@@ -162,6 +162,40 @@ QLabel#notesHeading {
     font-weight: 600;
 }
 
+QPushButton#openCalendarWindowButton,
+QPushButton#openNotesWindowButton {
+    color: @TEXT_ACTIVE@;
+    background-color: @ACCENT_SURFACE@;
+    border: 1px solid @ACCENT@;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+QPushButton#openCalendarWindowButton:hover,
+QPushButton#openNotesWindowButton:hover {
+    background-color: @ACCENT_HOVER@;
+}
+
+QPushButton#openCalendarWindowButton:pressed,
+QPushButton#openNotesWindowButton:pressed {
+    background-color: @ACCENT_HOVER@;
+    border-color: @ACCENT_SURFACE@;
+}
+
+QPushButton#openCalendarWindowButton:focus,
+QPushButton#openNotesWindowButton:focus {
+    border-color: @ACCENT@;
+}
+
+QPushButton#openCalendarWindowButton:disabled,
+QPushButton#openNotesWindowButton:disabled {
+    color: @TEXT_SECONDARY@;
+    background-color: transparent;
+    border-color: @CARD_BORDER_COLOR@;
+}
+
 QPushButton#addTodayNoteButton {
     color: @TEXT_ACTIVE@;
     background-color: @ACCENT_SURFACE@;
@@ -209,6 +243,24 @@ QFrame#noteCard[noteBackground="black"] {
 QFrame#noteCard[noteBackground="white"] {
     background-color: #FFFFFF;
     border: 1px solid #C9C9C9;
+}
+
+QFrame#noteCard[floating="true"][noteBackground="theme"] {
+    background: @CARD_BACKGROUND@;
+    border: 1px solid rgba(@ACCENT_RGB@, 120);
+    border-radius: 16px;
+}
+
+QFrame#noteCard[floating="true"][noteBackground="black"] {
+    background-color: #000000;
+    border: 1px solid #2A2A2A;
+    border-radius: 16px;
+}
+
+QFrame#noteCard[floating="true"][noteBackground="white"] {
+    background-color: #FFFFFF;
+    border: 1px solid #C9C9C9;
+    border-radius: 16px;
 }
 
 QLabel#noteDayLabel {

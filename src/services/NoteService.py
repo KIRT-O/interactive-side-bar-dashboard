@@ -13,6 +13,8 @@ _BACKGROUNDS_FILE_NAME = "backgrounds.json"
 # Loads and saves one Markdown note per day in a folder at the given path.
 class NoteService(QObject):
     changed = Signal()
+    note_written = Signal(object)
+    note_removed = Signal(object)
     persistence_error = Signal(str)
 
     def __init__(
@@ -68,6 +70,7 @@ class NoteService(QObject):
         if not self._write_note(day, ""):
             return False
         self._note_days.add(day)
+        self.note_written.emit(day)
         self.changed.emit()
         return True
 
@@ -76,6 +79,7 @@ class NoteService(QObject):
             return False
         if not self._write_note(day, text):
             return False
+        self.note_written.emit(day)
         self.changed.emit()
         return True
 
@@ -93,6 +97,7 @@ class NoteService(QObject):
         if day in self._backgrounds:
             del self._backgrounds[day]
             self._save_backgrounds()
+        self.note_removed.emit(day)
         self.changed.emit()
         return True
 

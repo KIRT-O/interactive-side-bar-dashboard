@@ -22,7 +22,7 @@ class MainWindow(QWidget):
             "home": HomePage(self._theme_service),
             "development": DevelopmentPage(),
             "gaming": GamingPage(),
-            "productivity": ProductivityPage(),
+            "productivity": ProductivityPage(self._theme_service),
             "settings": SettingsPage(
                 self._theme_service, self._placement_service
             ),

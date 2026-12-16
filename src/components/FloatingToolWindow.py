@@ -45,6 +45,7 @@ class FloatingToolWindow(QMainWindow):
     _WINDOW_SIZE_RATIO = 0.84
     _VISIBLE_EDGE_RATIO = 0.9
     _MINIMUM_SIZE = (420, 320)
+    _DEFAULT_SIZE: tuple[int, int] | None = None
 
     def __init__(
         self,
@@ -135,8 +136,12 @@ class FloatingToolWindow(QMainWindow):
             -self._SCREEN_MARGIN,
             -self._SCREEN_MARGIN,
         )
-        width = max(1, round(bounds.width() * self._WINDOW_SIZE_RATIO))
-        height = max(1, round(bounds.height() * self._WINDOW_SIZE_RATIO))
+        if self._DEFAULT_SIZE is not None:
+            width = min(self._DEFAULT_SIZE[0], bounds.width())
+            height = min(self._DEFAULT_SIZE[1], bounds.height())
+        else:
+            width = max(1, round(bounds.width() * self._WINDOW_SIZE_RATIO))
+            height = max(1, round(bounds.height() * self._WINDOW_SIZE_RATIO))
         y = bounds.top() + (bounds.height() - height) // 2
 
         if owner is None or not owner.frameGeometry().isValid():
