@@ -12,7 +12,10 @@ QWidget#settingsPage {
 
 QScrollArea#settingsScroll,
 QWidget#settingsContent,
-QWidget#settingsViewport {
+QWidget#settingsViewport,
+QScrollArea#productivityScroll,
+QWidget#productivityContent,
+QWidget#productivityViewport {
     background-color: transparent;
     border: none;
 }

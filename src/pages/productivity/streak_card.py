@@ -1,6 +1,6 @@
 from datetime import date
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -18,6 +18,8 @@ from src.services.StreakService import StreakService
 
 # Shows the streak title, count, mark-today button, and calendar.
 class StreakCard(QFrame):
+    day_context_requested = Signal(object, object)
+
     def __init__(
         self,
         streak_service: StreakService,
@@ -28,10 +30,10 @@ class StreakCard(QFrame):
         self._today = date.today()
         self.setObjectName("streakCard")
         self.setSizePolicy(
-            QSizePolicy.Policy.Preferred,
+            QSizePolicy.Policy.Expanding,
             QSizePolicy.Policy.Maximum,
         )
-        self.setMinimumWidth(300)
+        self.setMinimumWidth(240)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(20, 18, 20, 20)
@@ -68,10 +70,16 @@ class StreakCard(QFrame):
 
         self._calendar = StreakCalendar(self)
         self._calendar.day_clicked.connect(self._toggle_day)
+        self._calendar.day_context_requested.connect(
+            lambda day, position: self.day_context_requested.emit(
+                day, position
+            )
+        )
         layout.addWidget(self._calendar)
 
         hint = QLabel(
-            "Click a past day to mark or unmark it.",
+            "Click a past day to mark or unmark it. "
+            "Right-click a day to add, show, or delete its note.",
             self,
         )
         hint.setObjectName("streakHint")
@@ -93,6 +101,8 @@ class StreakCard(QFrame):
         self._day_timer.start()
         self._refresh()
 
+    def set_note_days(self, note_days: frozenset[date]) -> None:
+        self._calendar.set_note_days(note_days)
 
     def _commit_title(self) -> None:
         self._service.set_title(self._title_edit.text())

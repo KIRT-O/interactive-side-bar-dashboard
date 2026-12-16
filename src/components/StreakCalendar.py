@@ -1,7 +1,7 @@
 import calendar
 from datetime import date
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QPoint, Qt, Signal
 from PySide6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
@@ -21,11 +21,13 @@ _DAY_COUNT = _WEEK_COUNT * len(_WEEKDAYS)
 # Shows one month of days and lets the user pick a day to toggle.
 class StreakCalendar(QWidget):
     day_clicked = Signal(object)
+    day_context_requested = Signal(object, object)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._today = date.today()
         self._marked_days: frozenset[date] = frozenset()
+        self._note_days: frozenset[date] = frozenset()
         self._month = date(self._today.year, self._today.month, 1)
         self._calendar = calendar.Calendar(firstweekday=0)
 
@@ -79,6 +81,14 @@ class StreakCalendar(QWidget):
                     self._handle_day_click(day_button)
                 )
             )
+            button.setContextMenuPolicy(
+                Qt.ContextMenuPolicy.CustomContextMenu
+            )
+            button.customContextMenuRequested.connect(
+                lambda point, day_button=button: (
+                    self._handle_day_context(day_button, point)
+                )
+            )
             self._day_buttons.append(button)
             grid.addWidget(
                 button,
@@ -94,6 +104,12 @@ class StreakCalendar(QWidget):
 
     def set_marked_days(self, marked_days: frozenset[date]) -> None:
         self._marked_days = marked_days
+        self.refresh()
+
+    def set_note_days(self, note_days: frozenset[date]) -> None:
+        if note_days == self._note_days:
+            return
+        self._note_days = note_days
         self.refresh()
 
     def set_today(self, today: date) -> None:
@@ -139,6 +155,7 @@ class StreakCalendar(QWidget):
                         marked=day in self._marked_days,
                         today=day == self._today,
                         enabled=day <= self._today,
+                        has_note=day in self._note_days,
                     )
                 index += 1
 
@@ -157,4 +174,16 @@ class StreakCalendar(QWidget):
     def _handle_day_click(self, button: CalendarDayButton) -> None:
         if button.day is not None:
             self.day_clicked.emit(button.day)
+
+    def _handle_day_context(
+        self,
+        button: CalendarDayButton,
+        point: QPoint,
+    ) -> None:
+        if button.day is None or not button.isEnabled():
+            return
+        self.day_context_requested.emit(
+            button.day,
+            button.mapToGlobal(point),
+        )
 
