@@ -1,3 +1,6 @@
+import logging
+import os
+import shutil
 from datetime import date
 from pathlib import Path
 
@@ -19,7 +22,28 @@ def _data_dir() -> Path:
         QStandardPaths.StandardLocation.AppDataLocation
     )
     base = Path(data_dir) if data_dir else Path.home() / ".interactive_sidebar"
-    return base / "productivity"
+    target = base / "productivity"
+    _migrate_legacy_data(target)
+    return target
+
+
+# Copies saves made by older builds that used the generic app name.
+def _migrate_legacy_data(target: Path) -> None:
+    if target.exists():
+        return
+    roaming = os.environ.get("APPDATA")
+    if roaming:
+        legacy = Path(roaming) / "python" / "productivity"
+    else:
+        legacy = Path.home() / ".interactive_sidebar" / "productivity"
+    if not legacy.is_dir():
+        return
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(legacy, target)
+        logging.info("Copied old productivity saves to %s", target)
+    except OSError as error:
+        logging.warning("Old productivity saves could not be copied: %s", error)
 
 
 def _default_streak_path() -> Path:

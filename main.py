@@ -7,6 +7,8 @@ from src.app.main_window import MainWindow
 
 def main() -> int:
     application = QApplication(sys.argv)
+    application.setApplicationName("InteractiveSideBar")
+    application.setOrganizationName("InteractiveSideBar")
     window = MainWindow()
     window.show()
     return application.exec()

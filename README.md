@@ -78,8 +78,10 @@ browser).
 - 🌊 **Theme reveal animation** — a new palette spreads out from the control you press into every open window.
 - 📊 **Hardware Info** — live CPU, GPU, memory, disk, temperature and network cards with gauges and charts.
 - ⚡ **Power Controls** — shut down, restart, sleep and hibernate, with a confirmation dialog.
+- 🔥 **Streak calendar** — click the days you finish your goal and watch your daily streak grow.
+- 📝 **Daily notes** — write a Markdown note for any day. Each note is saved as a `.md` file. Pick a black, white or theme background for each note.
 - 🎵 **Media Player** — show the current track or video, with previous / play / pause / next controls.
-- 💾 **Remembers your theme** — your accent palette and surface style are saved between runs.
+- 💾 **Remembers your theme** — your accent palette, surface style, streak and notes are saved between runs.
 
 ### Current status
 
@@ -88,7 +90,7 @@ browser).
 | 🏠 Home | Hardware Info and Power Controls tools |
 | 💻 Development | Placeholder page (tools coming later) |
 | 🎮 Gaming | Placeholder page (dashboard coming later) |
-| 📄 Productivity | Placeholder page (tools coming later) |
+| 📄 Productivity | Streak calendar and daily Markdown notes |
 | 🧩 Widgets | Media Player |
 | ⚙️ Settings | Accent palette and surface style |
 
@@ -106,11 +108,30 @@ browser).
 | Open Hardware Info | Home → **Hardware Info** → **OPEN MONITOR** |
 | Open Power Controls | Home → **Power Controls** → **OPEN CONTROLS** |
 | Open Media Player | Widgets → **Media Player** → **OPEN PLAYER** |
+| Mark a day | Productivity → click a day on the calendar |
+| Add a note | Productivity → **Add today's note**, or right-click a day → **Add note** |
+| Preview a note | Productivity → **Preview** on the note card |
+| Change a note background | Productivity → **Theme ▾** on the note card → pick **Theme**, **Black** or **White** |
+| Show or delete a note | Right-click a day on the calendar → **Show note** or **Delete note** |
 | Change theme | Settings → choose an accent palette |
 | Change surface style | Settings → choose **Classic** or **Glassmorphism** |
 
 > ℹ️ Power Controls, GPU readings and Media Player use Windows features. The app
 > is made for Windows only.
+
+---
+
+## 💾 Where your data is saved
+
+The app keeps your data on your PC, not in the project folder:
+
+- **Theme and surface style** — Windows registry, under `InteractiveSideBar`.
+- **Streak and notes** — `%APPDATA%\InteractiveSideBar\InteractiveSideBar\productivity\`
+  - `streak.json` — your marked days and streak title.
+  - `notes\YYYY-MM-DD.md` — one Markdown note for each day.
+  - `notes\backgrounds.json` — the background choice for each note.
+
+Copy this folder to keep a backup of your streak and notes.
 
 ---
 
