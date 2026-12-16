@@ -15,6 +15,7 @@ QLabel#settingsError {
     font-size: 13px;
 }
 
+
 QRadioButton {
     color: @TEXT_PRIMARY@;
     spacing: 10px;
@@ -31,4 +32,32 @@ QRadioButton::indicator {
     height: 16px;
     border-radius: 9px;
     background-color: transparent;
+}
+
+QFrame#settingsSeparator {
+    border: none;
+    background-color: @CARD_BORDER_COLOR@;
+}
+
+QPushButton#flipSidebarButton {
+    color: @TEXT_ACTIVE@;
+    background-color: @ACCENT_SURFACE@;
+    border: 1px solid @ACCENT@;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+QPushButton#flipSidebarButton:hover {
+    background-color: @ACCENT_HOVER@;
+}
+
+QPushButton#flipSidebarButton:pressed {
+    background-color: @ACCENT_HOVER@;
+    border-color: @ACCENT_SURFACE@;
+}
+
+QPushButton#flipSidebarButton:focus {
+    border: 1px solid @ACCENT@;
 }

@@ -7,6 +7,7 @@ from src.pages.home.home_page import HomePage
 from src.pages.productivity.productivity_page import ProductivityPage
 from src.pages.settings.settings_page import SettingsPage
 from src.pages.widgets.widgets_page import WidgetsPage
+from src.services.SidebarPlacementService import SidebarPlacementService
 from src.services.ThemeService import ThemeService
 from .MainWindowController import MainWindowController
 
@@ -16,20 +17,26 @@ class MainWindow(QWidget):
     def __init__(self) -> None:
         super().__init__()
         self._theme_service = ThemeService(parent=self)
+        self._placement_service = SidebarPlacementService(parent=self)
         self._pages = {
             "home": HomePage(self._theme_service),
             "development": DevelopmentPage(),
             "gaming": GamingPage(),
             "productivity": ProductivityPage(),
-            "settings": SettingsPage(self._theme_service),
+            "settings": SettingsPage(
+                self._theme_service, self._placement_service
+            ),
             "widgets": WidgetsPage(self._theme_service),
         }
-        self._window_controller = MainWindowController(self, self._theme_service)
+        self._window_controller = MainWindowController(
+            self, self._theme_service, self._placement_service
+        )
         self._sidebar = Sidebar(
             move_window=self._window_controller.move_window,
             finish_drag=self._window_controller.finish_drag,
             set_window_width=self._window_controller.set_window_width,
             theme_service=self._theme_service,
+            placement_service=self._placement_service,
             pages=self._pages,
             parent=self,
         )

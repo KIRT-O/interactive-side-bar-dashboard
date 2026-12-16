@@ -22,6 +22,7 @@ from PySide6.QtGui import (
     QRadialGradient,
 )
 from PySide6.QtWidgets import (
+    QBoxLayout,
     QFrame,
     QGraphicsOpacityEffect,
     QHBoxLayout,
@@ -39,6 +40,7 @@ from src.components.CursorSpotlight import (
     paint_cursor_spotlight,
     spotlight_damage_rect,
 )
+from src.services.SidebarPlacementService import SidebarPlacementService
 from src.services.ThemeService import ThemeService
 from src.services.motion import (
     PAGE_TRANSITION_DURATION_MS,
@@ -71,6 +73,7 @@ class Sidebar(QWidget):
             [int, Callable[[], None] | None, bool], None
         ],
         theme_service: ThemeService,
+        placement_service: SidebarPlacementService,
         pages: Mapping[str, QWidget],
         parent: QWidget,
     ) -> None:
@@ -79,6 +82,8 @@ class Sidebar(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self._set_window_width = set_window_width
         self._theme_service = theme_service
+        self._placement_service = placement_service
+        self._flipped = False
         self._navigation_expanded = False
         self._active_page: str | None = None
         self._hover_effects_enabled = hover_animations_enabled()
@@ -93,6 +98,7 @@ class Sidebar(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
         layout.setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
+        self._layout = layout
 
         self._activity_bar = QFrame(self)
         self._activity_bar.setObjectName("activityBar")
@@ -166,6 +172,7 @@ class Sidebar(QWidget):
         page_header.setFixedHeight(22)
         header_layout = QHBoxLayout(page_header)
         header_layout.setContentsMargins(24, 0, 24, 0)
+        self._page_header = page_header
         self._page_title = QLabel()
         self._page_title.setObjectName("pageTitle")
         self._page_title.setAttribute(
@@ -184,6 +191,8 @@ class Sidebar(QWidget):
         layout.addWidget(self._activity_bar)
         layout.addWidget(self._page_panel)
         theme_service.theme_changed.connect(self._update_theme)
+        placement_service.edge_changed.connect(self._apply_edge)
+        self._apply_edge(placement_service.edge)
         self.setMouseTracking(True)
         for child in self.findChildren(QWidget):
             child.setMouseTracking(True)
@@ -266,7 +275,46 @@ class Sidebar(QWidget):
             button.setIcon(self._create_page_icon(page_key))
         self._navigation_toggle.setIcon(
             self._create_navigation_toggle_icon(
-                pointing_left=self._navigation_expanded
+                pointing_left=self._navigation_expanded != self._flipped
+            )
+        )
+        self.update()
+
+    def _apply_edge(self, edge: str) -> None:
+        flipped = edge == "right"
+        if flipped == self._flipped:
+            return
+        self._flipped = flipped
+        direction = (
+            QBoxLayout.Direction.RightToLeft
+            if flipped
+            else QBoxLayout.Direction.LeftToRight
+        )
+        self._layout.setDirection(direction)
+        self._activity_bar.setLayoutDirection(
+            Qt.LayoutDirection.RightToLeft
+            if flipped
+            else Qt.LayoutDirection.LeftToRight
+        )
+        self._page_header.setLayoutDirection(
+            Qt.LayoutDirection.RightToLeft
+            if flipped
+            else Qt.LayoutDirection.LeftToRight
+        )
+        self._page_title.setAlignment(
+            (
+                Qt.AlignmentFlag.AlignRight
+                if flipped
+                else Qt.AlignmentFlag.AlignLeft
+            )
+            | Qt.AlignmentFlag.AlignVCenter
+        )
+        self._page_panel.setProperty("flipped", flipped)
+        self._page_panel.style().unpolish(self._page_panel)
+        self._page_panel.style().polish(self._page_panel)
+        self._navigation_toggle.setIcon(
+            self._create_navigation_toggle_icon(
+                pointing_left=self._navigation_expanded != self._flipped
             )
         )
         self.update()
@@ -441,7 +489,9 @@ class Sidebar(QWidget):
             )
 
         self._navigation_toggle.setIcon(
-            self._create_navigation_toggle_icon(pointing_left=expanded)
+            self._create_navigation_toggle_icon(
+                pointing_left=expanded != self._flipped
+            )
         )
         accessible_action = "Collapse" if expanded else "Expand"
         self._navigation_toggle.setAccessibleName(

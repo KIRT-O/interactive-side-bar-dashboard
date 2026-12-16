@@ -25,3 +25,8 @@ QFrame#pagePanel {
     border-right: none;
     border-bottom: none;
 }
+
+QFrame#pagePanel[flipped="true"] {
+    border-left: none;
+    border-right: 1px solid @ACCENT@;
+}

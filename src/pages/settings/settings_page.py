@@ -4,25 +4,29 @@ from PySide6.QtWidgets import (
     QFrame,
     QGridLayout,
     QLabel,
+    QPushButton,
     QRadioButton,
     QScrollArea,
     QVBoxLayout,
     QWidget,
 )
 
+from src.services.SidebarPlacementService import SidebarPlacementService
 from src.services.ThemeService import ThemeService
 
 
-# Provides accessible controls for choosing accent and surface styles.
+# Provides accessible controls for choosing accent, surface, and position.
 class SettingsPage(QWidget):
     def __init__(
         self,
         theme_service: ThemeService,
+        placement_service: SidebarPlacementService,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
         self.setObjectName("settingsPage")
         self._theme_service = theme_service
+        self._placement_service = placement_service
         self._theme_buttons: dict[str, QRadioButton] = {}
         self._surface_style_buttons: dict[str, QRadioButton] = {}
 
@@ -118,6 +122,35 @@ class SettingsPage(QWidget):
             self._surface_style_buttons[surface_key] = button
             content_layout.addWidget(button)
 
+        separator = QFrame(content)
+        separator.setObjectName("settingsSeparator")
+        separator.setFrameShape(QFrame.Shape.HLine)
+        separator.setFixedHeight(1)
+        content_layout.addSpacing(8)
+        content_layout.addWidget(separator)
+        content_layout.addSpacing(4)
+
+        position_heading = QLabel("Sidebar position", content)
+        position_heading.setObjectName("settingsSectionTitle")
+        content_layout.addWidget(position_heading)
+
+        position_description = QLabel(
+            "Flip the sidebar to the other screen edge. The layout "
+            "mirrors and docks to that edge.",
+            content,
+        )
+        position_description.setObjectName("settingsDescription")
+        position_description.setWordWrap(True)
+        content_layout.addWidget(position_description)
+
+        self._flip_button = QPushButton(content)
+        self._flip_button.setObjectName("flipSidebarButton")
+        self._flip_button.clicked.connect(self._placement_service.toggle_edge)
+        content_layout.addWidget(
+            self._flip_button, alignment=Qt.AlignmentFlag.AlignLeft
+        )
+        self._update_flip_button(placement_service.edge)
+
         self._settings_error = QLabel(content)
         self._settings_error.setObjectName("settingsError")
         self._settings_error.setWordWrap(True)
@@ -132,6 +165,10 @@ class SettingsPage(QWidget):
             self._set_selected_surface_style
         )
         theme_service.persistence_error.connect(self._show_settings_error)
+        placement_service.edge_changed.connect(self._update_flip_button)
+        placement_service.persistence_error.connect(
+            self._show_settings_error
+        )
 
     def _select_theme(self, theme_key: str, checked: bool) -> None:
         if checked:
@@ -166,6 +203,19 @@ class SettingsPage(QWidget):
         button = self._surface_style_buttons.get(surface_style)
         if button is not None:
             button.setChecked(True)
+
+    def _update_flip_button(self, edge: str) -> None:
+        if edge == "right":
+            target_label = "left"
+        else:
+            target_label = "right"
+        self._flip_button.setText(f"Move to {target_label} edge")
+        self._flip_button.setAccessibleName(
+            f"Move sidebar to {target_label} edge"
+        )
+        self._flip_button.setToolTip(
+            f"Flip and dock the sidebar to the {target_label} edge"
+        )
 
     def _show_settings_error(self, message: str) -> None:
         self._settings_error.setText(message)
