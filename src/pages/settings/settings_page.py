@@ -14,7 +14,6 @@ from PySide6.QtWidgets import (
 from src.services.SidebarPlacementService import SidebarPlacementService
 from src.services.ThemeService import ThemeService
 
-
 # Provides accessible controls for choosing accent, surface, and position.
 class SettingsPage(QWidget):
     def __init__(
@@ -93,7 +92,9 @@ class SettingsPage(QWidget):
 
         surface_description = QLabel(
             "Glassmorphism adds layered, translucent surfaces and soft "
-            "highlights while keeping your accent palette.",
+            "highlights. Clear Glass makes the window see-through glass "
+            "with neutral white borders. It has no color wash; the theme "
+            "color stays on the buttons and highlights.",
             content,
         )
         surface_description.setObjectName("settingsDescription")

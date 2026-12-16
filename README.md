@@ -47,6 +47,14 @@ A translucent, layered surface style that keeps your accent color.
 
 ![Glassmorphism](assets/screenshots/glassmorphism.png)
 
+### Clear Glass surface style
+Clear Glass makes the window see-through glass. The desktop behind shows
+through the window without blur, so other windows stay visible behind it.
+The glass has neutral white borders and no color wash. The selected theme
+color stays on the buttons and highlights. Qt draws the whole look, so moving
+and resizing the window stay smooth and the window still appears in
+screenshots and screen sharing.
+
 ### Hardware Info monitor
 Live CPU, GPU, memory, disk, temperature and network readings in one window.
 The cards arrange in 1, 2 or 3 columns when you resize the window.
@@ -74,7 +82,7 @@ browser).
 - 📐 **Floating panel** — click a page icon to open its panel. Click the same icon again to close it.
 - 🖱️ **Move it anywhere** — drag the top of the rail or the page header. When you drop it near the left edge, it snaps back to the edge.
 - 🎨 **8 accent palettes** — Cyber Cyan, Neon Lime, Neon Magenta, Neon Crimson, Cyberpunk, Deep Blue, Deep Purple and Deep Green.
-- 🪟 **2 surface styles** — Classic and Glassmorphism.
+- 🪟 **3 surface styles** — Classic, Glassmorphism and Clear Glass.
 - 🌊 **Theme reveal animation** — a new palette spreads out from the control you press into every open window.
 - 📊 **Hardware Info** — live CPU, GPU, memory, disk, temperature and network cards with gauges and charts.
 - ⚡ **Power Controls** — shut down, restart, sleep and hibernate, with a confirmation dialog.
@@ -118,7 +126,7 @@ browser).
 | Show or delete a note | Right-click a day on the calendar → **Show note** shows the note in the sidebar and opens its floating window, **Delete note** removes it |
 | Move or resize a floating window | Drag its header to move it. Drag an edge or corner to resize it. Press **Esc** or **×** to close it. |
 | Change theme | Settings → choose an accent palette |
-| Change surface style | Settings → choose **Classic** or **Glassmorphism** |
+| Change surface style | Settings → choose **Classic**, **Glassmorphism** or **Clear Glass** |
 
 > ℹ️ Power Controls, GPU readings and Media Player use Windows features. The app
 > is made for Windows only.

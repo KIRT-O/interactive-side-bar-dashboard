@@ -65,6 +65,17 @@ _SURFACE_STYLES = {
         "card_border_color": "rgba(@ACCENT_RGB@, 38)",
         "panel_border_color": "rgba(@ACCENT_RGB@, 90)",
     },
+    # Clear glass look: true see-through neutral veils with white borders.
+    # No color wash and no blur, so the desktop behind shows through.
+    "clear": {
+        "surface_background": "rgba(8, 11, 20, 148)",
+        "card_background": "rgba(16, 22, 36, 166)",
+        "panel_background": "rgba(12, 16, 28, 200)",
+        "surface_border": "1px solid rgba(255, 255, 255, 100)",
+        "surface_border_color": "rgba(255, 255, 255, 110)",
+        "card_border_color": "rgba(255, 255, 255, 56)",
+        "panel_border_color": "rgba(255, 255, 255, 92)",
+    },
     "glassmorphism": {
         "surface_background": (
             "qlineargradient(x1:0, y1:0, x2:1, y2:1, "
@@ -160,7 +171,11 @@ class ThemeService(QObject):
 
     @property
     def available_surface_styles(self) -> tuple[tuple[str, str], ...]:
-        return (("classic", "Classic"), ("glassmorphism", "Glassmorphism"))
+        return (
+            ("classic", "Classic"),
+            ("glassmorphism", "Glassmorphism"),
+            ("clear", "Clear Glass"),
+        )
 
     def set_theme(
         self,
@@ -195,8 +210,8 @@ class ThemeService(QObject):
 
     def stylesheet(self) -> str:
         theme = _THEMES[self._theme_key]
-        surface = _SURFACE_STYLES[self._surface_style]
         accent = QColor(theme["accent"])
+        surface = _SURFACE_STYLES[self._surface_style]
         replacements = {
             "@SURFACE_BACKGROUND@": surface["surface_background"],
             "@CARD_BACKGROUND@": surface["card_background"],
@@ -258,6 +273,9 @@ class ThemeService(QObject):
             "classic",
             type=str,
         )
+        if surface_style in ("hyperglass", "acrylic"):
+            # The old live-capture style is now the clear glass style.
+            return "clear"
         if surface_style not in _SURFACE_STYLES:
             logging.warning(
                 "Unknown saved surface style %r; using Classic.",
