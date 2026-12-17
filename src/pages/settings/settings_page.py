@@ -52,7 +52,8 @@ class SettingsPage(QWidget):
         content_layout.addWidget(heading)
 
         description = QLabel(
-            "Choose the accent color used for highlights and selected controls.",
+            "Choose the accent color used for highlights and selected controls. "
+            "Monochrome uses plain white accents and turns off the cursor glow.",
             content,
         )
         description.setObjectName("settingsDescription")

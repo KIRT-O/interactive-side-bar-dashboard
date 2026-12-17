@@ -38,7 +38,7 @@ Click the **arrow** at the top to show the page labels.
 ![Expanded navigation](assets/screenshots/expanded-navigation.png)
 
 ### Settings and themes
-Pick one of 8 accent palettes and a surface style. Changes apply to every window.
+Pick one of 9 accent palettes and a surface style. Changes apply to every window.
 
 ![Settings page](assets/screenshots/settings-page.png)
 
@@ -67,9 +67,13 @@ Shut down, restart, sleep or hibernate. Every action asks you to confirm first.
 ![Power Controls](assets/screenshots/power-controls.png)
 
 ### Widgets
-The Widgets page contains the **Media Player**. It shows and controls the media
-that is playing on your PC (for example, a song in Spotify or a video in a
-browser).
+The Widgets page contains the **Media Player** and the **Mini Player**.
+Both show and control the media that is playing on your PC (for example, a song
+in Spotify or a video in a browser).
+
+The Mini Player is a compact horizontal bar. It has a live audio
+visualizer that reacts to the sound from your speakers. You can resize it
+between small and medium limits, and pin it on top of other windows.
 
 ![Widgets page](assets/screenshots/widgets-page.png)
 
@@ -81,16 +85,19 @@ browser).
 - ↔️ **Collapsible labels** — the rail starts as icons only. Press the arrow to show or hide the labels.
 - 📐 **Floating panel** — click a page icon to open its panel. Click the same icon again to close it.
 - 🖱️ **Move it anywhere** — drag the top of the rail or the page header. When you drop it near the left edge, it snaps back to the edge.
-- 🎨 **8 accent palettes** — Cyber Cyan, Neon Lime, Neon Magenta, Neon Crimson, Cyberpunk, Deep Blue, Deep Purple and Deep Green.
+- 🎨 **9 accent palettes** — Cyber Cyan, Neon Lime, Neon Magenta, Neon Crimson, Cyberpunk, Deep Blue, Deep Purple, Deep Green and Monochrome.
 - 🪟 **3 surface styles** — Classic, Glassmorphism and Clear Glass.
+- ⚪ **Monochrome theme** — plain white accents and borders for any surface style. It turns off the cursor glow and makes the media bar and monitor gauges white.
 - 🌊 **Theme reveal animation** — a new palette spreads out from the control you press into every open window.
-- 📊 **Hardware Info** — live CPU, GPU, memory, disk, temperature and network cards with gauges and charts.
+- 📊 **Hardware Info** — live CPU, GPU, memory, disk, temperature and network cards with gauges and charts. Resize the window up to your screen size to show all cards.
 - ⚡ **Power Controls** — shut down, restart, sleep and hibernate, with a confirmation dialog.
 - 🔥 **Streak calendar** — click the days you finish your goal and watch your daily streak grow.
 - 📝 **Daily notes** — write a Markdown note for any day. Each note is saved as a `.md` file. Pick a black, white or theme background for each note.
 - 🪟 **Floating calendar and notes** — open the calendar or any note as its own movable, resizable window. You can move, resize and keep many note windows open at the same time.
-- 🎵 **Media Player** — show the current track or video, with previous / play / pause / next controls.
-- 💾 **Remembers your theme** — your accent palette, surface style, streak and notes are saved between runs.
+- 🎵 **Media Player** — show the current track or video, with previous / play / pause / next controls and a smooth time bar.
+- 🎚️ **Mini Player** — a compact horizontal player with previous / play / pause / next controls and a live equalizer that uses real system audio.
+- 📌 **Pin on top** — pin the sidebar and each floating window on top of other windows, even over fullscreen apps.
+- 💾 **Remembers your layout** — the sidebar state, floating window sizes and positions, and which windows were open are restored on the next launch.
 
 ### Current status
 
@@ -100,7 +107,7 @@ browser).
 | 💻 Development | Placeholder page (tools coming later) |
 | 🎮 Gaming | Placeholder page (dashboard coming later) |
 | 📄 Productivity | Streak calendar and daily Markdown notes |
-| 🧩 Widgets | Media Player |
+| 🧩 Widgets | Media Player and Mini Media Player |
 | ⚙️ Settings | Accent palette and surface style |
 
 ---
@@ -117,6 +124,9 @@ browser).
 | Open Hardware Info | Home → **Hardware Info** → **OPEN MONITOR** |
 | Open Power Controls | Home → **Power Controls** → **OPEN CONTROLS** |
 | Open Media Player | Widgets → **Media Player** → **OPEN PLAYER** |
+| Open Mini Player | Widgets → **Mini Player** → **OPEN MINI** |
+| Pin a window on top | Click the **pin** button in the sidebar header or a floating window header |
+| Resize a floating window | Drag its edge or corner up to the size of your screen |
 | Mark a day | Productivity → click a day on the calendar |
 | Open the floating calendar | Productivity → **Open calendar** |
 | Open the notes shown on the page as floating windows | Productivity → **Open notes** |
@@ -138,6 +148,7 @@ browser).
 The app keeps your data on your PC, not in the project folder:
 
 - **Theme and surface style** — Windows registry, under `InteractiveSideBar`.
+- **Window layout** — Windows registry, under `InteractiveSideBar`. The app remembers the sidebar state, floating window positions and sizes, pin state, and which windows were open.
 - **Streak and notes** — `%APPDATA%\InteractiveSideBar\InteractiveSideBar\productivity\`
   - `streak.json` — your marked days and streak title.
   - `notes\YYYY-MM-DD.md` — one Markdown note for each day.

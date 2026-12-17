@@ -1,4 +1,6 @@
-from PySide6.QtCore import QPoint, QPointF, QRectF, Qt
+import time
+
+from PySide6.QtCore import QPoint, QPointF, QRectF, Qt, QTimer
 from PySide6.QtGui import (
     QCloseEvent,
     QGuiApplication,
@@ -267,7 +269,14 @@ class MediaPlayerWindow(QWidget):
         self._media_service = media_service or MediaSessionService(self)
         self._current_snapshot: MediaSessionSnapshot | None = None
         self._persistent_error = False
+        self._display_position_ms = 0
+        self._display_duration_ms = 0
+        self._display_playing = False
+        self._snapshot_monotonic = time.monotonic()
         self._build_content()
+        self._progress_timer = QTimer(self)
+        self._progress_timer.setInterval(250)
+        self._progress_timer.timeout.connect(self._advance_progress)
         self._media_service.snapshot_changed.connect(self._render_snapshot)
         self._media_service.error_occurred.connect(self._show_error)
         self._media_service.command_failed.connect(self._show_command_error)
@@ -512,6 +521,7 @@ class MediaPlayerWindow(QWidget):
         self._session.set_window_open(self._SESSION_ID, True)
 
     def closeEvent(self, event: QCloseEvent) -> None:
+        self._progress_timer.stop()
         if not self._media_service.stop():
             self._show_error(
                 "Media controls are still stopping. Try closing again."
@@ -529,6 +539,9 @@ class MediaPlayerWindow(QWidget):
         self._current_snapshot = snapshot
         if snapshot is None:
             self._persistent_error = False
+            self._display_playing = False
+            self._display_duration_ms = 0
+            self._progress_timer.stop()
             self._feedback.hide()
             self._show_state(
                 "No media to play",
@@ -560,11 +573,37 @@ class MediaPlayerWindow(QWidget):
         self._next_button.setEnabled(snapshot.can_skip_next)
         duration = max(0, snapshot.duration_ms)
         position = min(max(0, snapshot.position_ms), duration or 0)
+        self._display_position_ms = position
+        self._display_duration_ms = duration
+        self._display_playing = snapshot.is_playing
+        self._snapshot_monotonic = time.monotonic()
         self._progress.setRange(0, max(1, duration))
         self._progress.setValue(position)
         self._position_label.setText(self._format_time(position))
         self._duration_label.setText(self._format_time(duration))
+        if snapshot.is_playing and duration > 0:
+            if not self._progress_timer.isActive():
+                self._progress_timer.start()
+        else:
+            self._progress_timer.stop()
         self._set_artwork(snapshot.artwork)
+
+    def _advance_progress(self) -> None:
+        if (
+            not self._display_playing
+            or self._display_duration_ms <= 0
+            or self._current_snapshot is None
+        ):
+            return
+        elapsed_ms = round(
+            (time.monotonic() - self._snapshot_monotonic) * 1000
+        )
+        position = min(
+            self._display_duration_ms,
+            self._display_position_ms + max(0, elapsed_ms),
+        )
+        self._progress.setValue(position)
+        self._position_label.setText(self._format_time(position))
 
     def _show_error(self, message: str) -> None:
         if self._current_snapshot is not None:

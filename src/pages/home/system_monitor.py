@@ -87,7 +87,9 @@ class _MetricCard(QFrame):
 # Shows live hardware readings in a floating, translucent dashboard.
 class HardwareInfoWindow(FloatingToolWindow):
     _CHART_SAMPLE_COUNT = 48
-    _MINIMUM_SIZE = (600, 400)
+    _DEFAULT_SIZE = (1320, 840)
+    _MINIMUM_SIZE = (600, 440)
+    _USE_CONTENT_MINIMUM = False
 
     def __init__(
         self,

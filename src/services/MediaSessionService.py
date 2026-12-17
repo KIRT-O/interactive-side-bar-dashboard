@@ -2,6 +2,7 @@ import asyncio
 import logging
 import sys
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from typing import Any
 
 from PySide6.QtCore import QObject, QThread, QTimer, Signal, Slot
@@ -10,6 +11,26 @@ _LOGGER = logging.getLogger(__name__)
 _POLL_INTERVAL_MS = 1000
 _API_TIMEOUT_SECONDS = 3
 _MAX_ARTWORK_BYTES = 4_000_000
+_MAX_EXTRAPOLATION_MS = 24 * 60 * 60 * 1000
+
+
+# Adds the time since the app last wrote its timeline to the reported position.
+def _extrapolate_position_ms(
+    raw_position_ms: int,
+    last_updated_utc: datetime | None,
+    is_playing: bool,
+    now_utc: datetime,
+) -> int:
+    if not is_playing or last_updated_utc is None:
+        return raw_position_ms
+    if last_updated_utc.tzinfo is None:
+        last_updated_utc = last_updated_utc.replace(tzinfo=timezone.utc)
+    elapsed_ms = round(
+        (now_utc - last_updated_utc).total_seconds() * 1000
+    )
+    if 0 <= elapsed_ms <= _MAX_EXTRAPOLATION_MS:
+        return raw_position_ms + elapsed_ms
+    return raw_position_ms
 
 
 @dataclass(frozen=True)
@@ -140,6 +161,14 @@ class _MediaSessionWorker(QObject):
             or "Unknown artist"
         )
         album_title = properties.album_title or ""
+        playback = session.get_playback_info()
+        controls = playback.controls if playback is not None else None
+        is_playing = (
+            playback is not None
+            and playback.playback_status
+            == self._playback_status_type.PLAYING
+        )
+
         timeline = session.get_timeline_properties()
         duration_ms = 0
         position_ms = 0
@@ -151,23 +180,24 @@ class _MediaSessionWorker(QObject):
                     * 1000
                 ),
             )
-            position_ms = max(
+            raw_position_ms = max(
                 0,
                 round(
                     (timeline.position - timeline.start_time).total_seconds()
                     * 1000
                 ),
             )
+            position_ms = max(
+                0,
+                _extrapolate_position_ms(
+                    raw_position_ms,
+                    timeline.last_updated_time,
+                    is_playing,
+                    datetime.now(timezone.utc),
+                ),
+            )
             if duration_ms:
                 position_ms = min(position_ms, duration_ms)
-
-        playback = session.get_playback_info()
-        controls = playback.controls if playback is not None else None
-        is_playing = (
-            playback is not None
-            and playback.playback_status
-            == self._playback_status_type.PLAYING
-        )
         can_play_pause = controls is not None and (
             controls.is_play_pause_toggle_enabled
             or (

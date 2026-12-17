@@ -99,6 +99,7 @@ class Sidebar(QWidget):
         self._page_transition_overlay: QLabel | None = None
         self._page_transition_animation: QPropertyAnimation | None = None
         self._spotlight_position: QPoint | None = None
+        self._spotlight_enabled = theme_service.spotlight_enabled
         self._spotlight_color = theme_service.accent_color
 
         layout = QHBoxLayout(self)
@@ -276,6 +277,8 @@ class Sidebar(QWidget):
 
     # Keep the glow inside the sidebar even during captured pointer movement.
     def _set_spotlight_position(self, global_position: QPoint) -> None:
+        if not self._spotlight_enabled:
+            return
         local_position = self.mapFromGlobal(global_position)
         position = (
             local_position if self.rect().contains(local_position) else None
@@ -293,6 +296,8 @@ class Sidebar(QWidget):
 
     def paintEvent(self, event: QPaintEvent) -> None:
         super().paintEvent(event)
+        if not self._spotlight_enabled:
+            return
         paint_cursor_spotlight(
             self,
             self._spotlight_position,
@@ -300,7 +305,10 @@ class Sidebar(QWidget):
         )
 
     def _update_theme(self, _theme_key: str) -> None:
+        self._spotlight_enabled = self._theme_service.spotlight_enabled
         self._spotlight_color = self._theme_service.accent_color
+        if not self._spotlight_enabled:
+            self._spotlight_position = None
         for page_key, button in self._page_buttons.items():
             button.setIcon(self._create_page_icon(page_key))
         self._navigation_toggle.setIcon(

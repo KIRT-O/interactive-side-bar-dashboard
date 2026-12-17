@@ -59,6 +59,7 @@ class FloatingToolWindow(QMainWindow):
     _VISIBLE_EDGE_RATIO = 0.9
     _MINIMUM_SIZE = (420, 320)
     _DEFAULT_SIZE: tuple[int, int] | None = None
+    _USE_CONTENT_MINIMUM = True
 
     def __init__(
         self,
@@ -250,7 +251,7 @@ class FloatingToolWindow(QMainWindow):
             y = bounds.top() + (bounds.height() - height) // 2
             x = bounds.left() + (bounds.width() - width) // 2
 
-        self._apply_resize_limits(width, height)
+        self._apply_resize_limits(width, height, bounds.size())
         self.setGeometry(x, y, width, height)
         animate_entrance = animate and widget_animations_enabled()
         if animate_entrance:
@@ -263,18 +264,32 @@ class FloatingToolWindow(QMainWindow):
         if animate_entrance:
             self._animate_window_entrance()
 
-    def _apply_resize_limits(self, width: int, height: int) -> None:
-        # The window opens at its largest allowed size: the user can only
-        # shrink it, and never below the size its content needs.
-        self.setMaximumSize(width, height)
-        layout = self.layout()
-        if layout is not None:
-            layout.activate()
-        hint = self.minimumSizeHint()
+    def _apply_resize_limits(
+        self,
+        width: int,
+        height: int,
+        maximum_size: QSize | None = None,
+    ) -> None:
+        # The window can grow up to the available screen area. Its minimum
+        # stays at the content size needed, capped by the maximum.
+        if maximum_size is None:
+            maximum_size = QSize(width, height)
+        maximum_width = max(1, maximum_size.width())
+        maximum_height = max(1, maximum_size.height())
+        self.setMaximumSize(maximum_width, maximum_height)
+        hint = QSize()
+        if self._USE_CONTENT_MINIMUM:
+            layout = self.layout()
+            if layout is not None:
+                layout.activate()
+            hint = self.minimumSizeHint()
         self.setMinimumSize(
             QSize(
-                min(width, max(self._MINIMUM_SIZE[0], hint.width())),
-                min(height, max(self._MINIMUM_SIZE[1], hint.height())),
+                min(maximum_width, max(self._MINIMUM_SIZE[0], hint.width())),
+                min(
+                    maximum_height,
+                    max(self._MINIMUM_SIZE[1], hint.height()),
+                ),
             )
         )
 

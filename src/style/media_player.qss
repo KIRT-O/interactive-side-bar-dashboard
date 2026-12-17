@@ -1,3 +1,135 @@
+/* Mini media player window and controls */
+QWidget#miniMediaPlayerWindow {
+    background-color: transparent;
+    border: none;
+}
+
+QFrame#miniMediaSurface {
+    background: @CARD_BACKGROUND@;
+    border: 1px solid @PANEL_BORDER_COLOR@;
+    border-radius: 14px;
+}
+
+QFrame#miniMediaDragRegion,
+QWidget#miniMediaEqualizer {
+    background-color: transparent;
+    border: none;
+}
+
+QLabel#miniMediaTrackTitle {
+    color: @TEXT_HEADING@;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+QLabel#miniMediaTrackArtist {
+    color: @TEXT_SECONDARY@;
+    font-size: 10px;
+    font-weight: 500;
+}
+
+QPushButton#miniMediaPreviousButton,
+QPushButton#miniMediaNextButton {
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    min-width: 26px;
+    max-width: 26px;
+    min-height: 26px;
+    max-height: 26px;
+    padding: 0;
+}
+
+QPushButton#miniMediaToggleButton {
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    min-width: 30px;
+    max-width: 30px;
+    min-height: 30px;
+    max-height: 30px;
+    padding: 0;
+}
+
+QPushButton#miniMediaPreviousButton:hover,
+QPushButton#miniMediaNextButton:hover,
+QPushButton#miniMediaToggleButton:hover {
+    background-color: rgba(@ACCENT_RGB@, 22);
+    border-color: rgba(@ACCENT_RGB@, 60);
+}
+
+QPushButton#miniMediaPreviousButton:pressed,
+QPushButton#miniMediaNextButton:pressed,
+QPushButton#miniMediaToggleButton:pressed {
+    background-color: @ACCENT_SURFACE@;
+}
+
+QPushButton#miniMediaPreviousButton:focus,
+QPushButton#miniMediaNextButton:focus,
+QPushButton#miniMediaToggleButton:focus {
+    border-color: @ACCENT@;
+}
+
+QPushButton#miniMediaPreviousButton:disabled,
+QPushButton#miniMediaNextButton:disabled,
+QPushButton#miniMediaToggleButton:disabled {
+    background-color: transparent;
+    border-color: transparent;
+}
+
+QPushButton#miniMediaPinButton {
+    background-color: rgba(@ACCENT_RGB@, 16);
+    border: 1px solid rgba(@ACCENT_RGB@, 55);
+    border-radius: 8px;
+    color: @TEXT_SECONDARY@;
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    min-width: 32px;
+    max-width: 32px;
+    min-height: 22px;
+    max-height: 22px;
+    padding: 0;
+}
+
+QPushButton#miniMediaPinButton:hover {
+    background-color: @ACCENT_HOVER@;
+    border-color: @ACCENT@;
+}
+
+QPushButton#miniMediaPinButton:checked {
+    background-color: @ACCENT_SURFACE@;
+    border-color: @ACCENT@;
+    color: @ACCENT@;
+}
+
+QPushButton#miniMediaPinButton:focus {
+    border-color: @ACCENT@;
+}
+
+QPushButton#miniMediaCloseButton {
+    background-color: rgba(@ACCENT_RGB@, 16);
+    border: 1px solid rgba(@ACCENT_RGB@, 55);
+    border-radius: 7px;
+    color: @TEXT_PRIMARY@;
+    font-size: 14px;
+    font-weight: 600;
+    min-width: 22px;
+    max-width: 22px;
+    min-height: 22px;
+    max-height: 22px;
+    padding: 0;
+}
+
+QPushButton#miniMediaCloseButton:hover {
+    background-color: @ACCENT_HOVER@;
+    border-color: @ACCENT@;
+}
+
+QPushButton#miniMediaCloseButton:focus {
+    border-color: @ACCENT@;
+}
+
 /* Media player window and controls */
 QWidget#mediaPlayerWindow {
     background-color: transparent;

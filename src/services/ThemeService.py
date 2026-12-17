@@ -53,7 +53,16 @@ _THEMES = {
         "selected": "#193E34",
         "hover": "#153128",
     },
+    "mono": {
+        "label": "Monochrome",
+        "accent": "#FFFFFF",
+        "selected": "#2E2E2E",
+        "hover": "#242424",
+    },
 }
+
+# Themes that turn off the colored cursor glow for a plain look.
+_NO_SPOTLIGHT_THEMES = frozenset({"mono"})
 
 _SURFACE_STYLES = {
     "classic": {
@@ -158,6 +167,10 @@ class ThemeService(QObject):
     @property
     def icon_color(self) -> QColor:
         return QColor(_PALETTE["icon"])
+
+    @property
+    def spotlight_enabled(self) -> bool:
+        return self._theme_key not in _NO_SPOTLIGHT_THEMES
 
     @property
     def active_icon_color(self) -> QColor:

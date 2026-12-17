@@ -95,6 +95,7 @@ class CursorSpotlightOverlay(QWidget):
         self._corner_radius = corner_radius
         self._theme_service = theme_service
         self._spotlight_position: QPoint | None = None
+        self._spotlight_enabled = theme_service.spotlight_enabled
         self._spotlight_color = theme_service.accent_color
         self._watched_widgets: list[QWidget] = []
         self._watch_timer = QTimer(self)
@@ -162,6 +163,8 @@ class CursorSpotlightOverlay(QWidget):
                 self._watch_widget(child)
 
     def _set_global_position(self, global_position: QPoint) -> None:
+        if not self._spotlight_enabled:
+            return
         local_position = self.mapFromGlobal(global_position)
         position = (
             local_position
@@ -181,5 +184,8 @@ class CursorSpotlightOverlay(QWidget):
             self.update(damage)
 
     def _update_theme(self, _theme_key: str = "") -> None:
+        self._spotlight_enabled = self._theme_service.spotlight_enabled
         self._spotlight_color = self._theme_service.accent_color
+        if not self._spotlight_enabled:
+            self._spotlight_position = None
         self.update()
