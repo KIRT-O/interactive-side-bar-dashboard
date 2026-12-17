@@ -20,6 +20,32 @@ QPushButton#navigationToggle:focus {
     border-color: @ACCENT@;
 }
 
+QPushButton#alwaysOnTopButton {
+    background-color: rgba(@ACCENT_RGB@, 16);
+    border: 1px solid rgba(@ACCENT_RGB@, 55);
+    border-radius: 14px;
+    padding: 0;
+}
+
+QPushButton#alwaysOnTopButton[hoverEffectsEnabled="true"]:hover {
+    background-color: @ACCENT_HOVER@;
+    border-color: @ACCENT@;
+}
+
+QPushButton#alwaysOnTopButton:pressed {
+    background-color: @ACCENT_SURFACE@;
+    border-color: @ACCENT@;
+}
+
+QPushButton#alwaysOnTopButton:checked {
+    background-color: @ACCENT_SURFACE@;
+    border-color: @ACCENT@;
+}
+
+QPushButton#alwaysOnTopButton:focus {
+    border-color: @ACCENT@;
+}
+
 QPushButton#homeButton,
 QPushButton#developmentButton,
 QPushButton#gamingButton,

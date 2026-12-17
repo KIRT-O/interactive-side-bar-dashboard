@@ -65,6 +65,40 @@ QPushButton#monitorCloseButton:focus {
     border-color: @ACCENT@;
 }
 
+QPushButton#floatingToolPinButton {
+    background-color: rgba(@ACCENT_RGB@, 18);
+    border: 1px solid rgba(@ACCENT_RGB@, 65);
+    border-radius: 12px;
+    color: @TEXT_SECONDARY@;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    min-width: 48px;
+    max-width: 48px;
+    min-height: 36px;
+    max-height: 36px;
+    padding: 0;
+}
+
+QPushButton#floatingToolPinButton:hover {
+    background-color: @ACCENT_HOVER@;
+    border-color: @ACCENT@;
+}
+
+QPushButton#floatingToolPinButton:pressed {
+    background-color: @ACCENT_SURFACE@;
+}
+
+QPushButton#floatingToolPinButton:checked {
+    background-color: @ACCENT_SURFACE@;
+    border-color: @ACCENT@;
+    color: @ACCENT@;
+}
+
+QPushButton#floatingToolPinButton:focus {
+    border-color: @ACCENT@;
+}
+
 QScrollArea#metricsScroll {
     background-color: transparent;
     border: none;

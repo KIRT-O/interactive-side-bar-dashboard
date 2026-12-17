@@ -24,3 +24,6 @@ class WidgetsPage(QFrame):
         layout.setColumnStretch(1, 1)
         self._media_player_tile = MediaPlayerTile(theme_service, self)
         layout.addWidget(self._media_player_tile, 0, 0)
+
+    def restore_open_windows(self) -> None:
+        self._media_player_tile.restore_open_windows()

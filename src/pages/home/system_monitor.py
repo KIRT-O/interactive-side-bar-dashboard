@@ -100,6 +100,7 @@ class HardwareInfoWindow(FloatingToolWindow):
             "Hardware Info",
             "STARTING",
             parent,
+            window_id="home.hardware_info",
         )
         self.setObjectName("hardwareMonitorWindow")
         self.status_label.setObjectName("monitorLiveStatus")

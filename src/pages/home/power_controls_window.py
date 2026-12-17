@@ -209,6 +209,7 @@ class PowerControlsWindow(FloatingToolWindow):
             "Power Controls",
             "READY",
             parent,
+            window_id="home.power_controls",
         )
         self.setObjectName("powerControlsWindow")
         self._power_service = PowerControlService(self)

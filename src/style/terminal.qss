@@ -1,0 +1,85 @@
+/* Development terminal panel */
+QFrame#terminalPanel {
+    background: @CARD_BACKGROUND@;
+    border: 1px solid @CARD_BORDER_COLOR@;
+    border-radius: 18px;
+}
+
+QLabel#terminalHeading {
+    color: @TEXT_HEADING@;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+QLabel#terminalHint {
+    color: @TEXT_SECONDARY@;
+    font-size: 11px;
+}
+
+QLabel#terminalPlaceholder {
+    color: @TEXT_SECONDARY@;
+    font-size: 12px;
+}
+
+QPushButton#terminalFloatButton {
+    color: @ACCENT@;
+    background-color: rgba(@ACCENT_RGB@, 12);
+    border: 1px solid rgba(@ACCENT_RGB@, 42);
+    border-radius: 9px;
+    padding: 7px 11px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+}
+
+QPushButton#terminalFloatButton:hover {
+    background-color: @ACCENT_HOVER@;
+    border-color: @ACCENT@;
+}
+
+QPushButton#terminalFloatButton:pressed {
+    background-color: @ACCENT_SURFACE@;
+}
+
+QPushButton#terminalFloatButton:focus {
+    border-color: @ACCENT@;
+}
+
+QPlainTextEdit#terminalOutput {
+    background-color: rgba(@ACCENT_RGB@, 10);
+    border: 1px solid rgba(@ACCENT_RGB@, 30);
+    border-radius: 12px;
+    color: @TEXT_PRIMARY@;
+    font-family: Consolas, "Cascadia Mono", monospace;
+    font-size: 12px;
+    padding: 10px;
+    selection-background-color: @ACCENT_SURFACE@;
+}
+
+QLabel#terminalPrompt {
+    color: @ACCENT@;
+    font-family: Consolas, "Cascadia Mono", monospace;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+QLineEdit#terminalInput {
+    background-color: rgba(@ACCENT_RGB@, 12);
+    border: 1px solid rgba(@ACCENT_RGB@, 42);
+    border-radius: 10px;
+    color: @TEXT_PRIMARY@;
+    font-family: Consolas, "Cascadia Mono", monospace;
+    font-size: 12px;
+    padding: 8px 10px;
+    selection-background-color: @ACCENT_SURFACE@;
+}
+
+QLineEdit#terminalInput:focus {
+    background-color: @ACCENT_HOVER@;
+    border-color: @ACCENT@;
+}
+
+QLineEdit#terminalInput:disabled {
+    color: @TEXT_SECONDARY@;
+    border-color: @CARD_BORDER_COLOR@;
+}

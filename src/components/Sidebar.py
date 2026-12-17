@@ -42,6 +42,7 @@ from src.components.CursorSpotlight import (
 )
 from src.services.SidebarPlacementService import SidebarPlacementService
 from src.services.ThemeService import ThemeService
+from src.services.WindowSessionService import get_window_session
 from src.services.motion import (
     PAGE_TRANSITION_DURATION_MS,
     create_opacity_animation,
@@ -72,6 +73,8 @@ class Sidebar(QWidget):
         set_window_width: Callable[
             [int, Callable[[], None] | None, bool], None
         ],
+        set_always_on_top: Callable[[bool], None],
+        always_on_top: bool,
         theme_service: ThemeService,
         placement_service: SidebarPlacementService,
         pages: Mapping[str, QWidget],
@@ -81,6 +84,9 @@ class Sidebar(QWidget):
         self.setObjectName("sidebarSurface")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self._set_window_width = set_window_width
+        self._set_always_on_top = set_always_on_top
+        self._always_on_top = always_on_top
+        self._session = get_window_session()
         self._theme_service = theme_service
         self._placement_service = placement_service
         self._flipped = False
@@ -136,6 +142,29 @@ class Sidebar(QWidget):
         toggle_layout.addStretch(1)
         toggle_layout.addWidget(self._navigation_toggle)
         activity_layout.addLayout(toggle_layout)
+
+        self._always_on_top_button = AnimatedIconButton(
+            QSize(18, 18), self._activity_bar
+        )
+        self._always_on_top_button.setObjectName("alwaysOnTopButton")
+        self._always_on_top_button.setProperty(
+            "hoverEffectsEnabled", self._hover_effects_enabled
+        )
+        self._always_on_top_button.setCheckable(True)
+        self._always_on_top_button.setChecked(always_on_top)
+        self._always_on_top_button.setFixedSize(28, 28)
+        self._always_on_top_button.setIcon(
+            self._create_always_on_top_icon()
+        )
+        self._always_on_top_button.toggled.connect(
+            self._toggle_always_on_top
+        )
+        self._update_always_on_top_labels()
+        always_on_top_layout = QHBoxLayout()
+        always_on_top_layout.setContentsMargins(0, 0, 0, 0)
+        always_on_top_layout.addStretch(1)
+        always_on_top_layout.addWidget(self._always_on_top_button)
+        activity_layout.addLayout(always_on_top_layout)
 
         self._section_title = QLabel("Pages", self._activity_bar)
         self._section_title.setObjectName("navigationSectionTitle")
@@ -278,6 +307,9 @@ class Sidebar(QWidget):
                 pointing_left=self._navigation_expanded != self._flipped
             )
         )
+        self._always_on_top_button.setIcon(
+            self._create_always_on_top_icon()
+        )
         self.update()
 
     def _apply_edge(self, edge: str) -> None:
@@ -332,6 +364,93 @@ class Sidebar(QWidget):
             QIcon.Mode.Selected,
         )
         return icon
+
+    def _create_always_on_top_icon(self) -> QIcon:
+        icon = QIcon()
+        icon.addPixmap(
+            self._draw_always_on_top_icon(self._theme_service.icon_color),
+            QIcon.Mode.Normal,
+            QIcon.State.Off,
+        )
+        icon.addPixmap(
+            self._draw_always_on_top_icon(
+                self._theme_service.active_icon_color
+            ),
+            QIcon.Mode.Normal,
+            QIcon.State.On,
+        )
+        icon.addPixmap(
+            self._draw_always_on_top_icon(
+                self._theme_service.active_icon_color
+            ),
+            QIcon.Mode.Active,
+        )
+        return icon
+
+    @staticmethod
+    def _draw_always_on_top_icon(color: QColor) -> QPixmap:
+        pixmap = QPixmap(18, 18)
+        pixmap.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(pixmap)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(
+            QPen(
+                color,
+                1.8,
+                Qt.PenStyle.SolidLine,
+                Qt.PenCapStyle.RoundCap,
+                Qt.PenJoinStyle.RoundJoin,
+            )
+        )
+        painter.drawLine(4, 15, 14, 15)
+        path = QPainterPath()
+        path.moveTo(9, 12)
+        path.lineTo(9, 4)
+        path.moveTo(5, 8)
+        path.lineTo(9, 4)
+        path.lineTo(13, 8)
+        painter.drawPath(path)
+        painter.end()
+        return pixmap
+
+    def _toggle_always_on_top(self, checked: bool) -> None:
+        self._always_on_top = checked
+        self._set_always_on_top(checked)
+        self._session.update_sidebar("always_on_top", checked)
+        self._update_always_on_top_labels()
+
+    def _update_always_on_top_labels(self) -> None:
+        if self._always_on_top:
+            self._always_on_top_button.setToolTip(
+                "Stop keeping the sidebar on top"
+            )
+            self._always_on_top_button.setAccessibleName(
+                "Keep sidebar always on top (on)"
+            )
+        else:
+            self._always_on_top_button.setToolTip(
+                "Keep the sidebar on top of other windows"
+            )
+            self._always_on_top_button.setAccessibleName(
+                "Keep sidebar always on top (off)"
+            )
+
+    def restore_session_state(self) -> None:
+        expanded = bool(self._session.sidebar_value("expanded", False))
+        expanded_changed = expanded != self._navigation_expanded
+        if expanded_changed:
+            self._set_navigation_expanded(expanded)
+        active_page = self._session.sidebar_value("active_page", None)
+        if isinstance(active_page, str) and active_page in self._pages:
+            button = self._page_buttons[active_page]
+            button.setChecked(True)
+            button.setAccessibleName(f"Close {button.toolTip()} page")
+            self._active_page = active_page
+            self._page_title.setText(button.toolTip())
+            self._page_stack.setCurrentWidget(self._pages[active_page])
+            self._update_window_width(animate=False)
+        elif expanded_changed:
+            self._update_window_width(animate=False)
 
     def _create_navigation_toggle_icon(
         self, pointing_left: bool
@@ -472,8 +591,16 @@ class Sidebar(QWidget):
         return pixmap
 
     def _toggle_navigation(self, _checked: bool = False) -> None:
-        self._navigation_expanded = not self._navigation_expanded
-        expanded = self._navigation_expanded
+        self._set_navigation_expanded(not self._navigation_expanded)
+        self._session.update_sidebar(
+            "expanded", self._navigation_expanded
+        )
+        self._update_window_width(
+            animate=not self._navigation_toggle.keyboard_activation
+        )
+
+    def _set_navigation_expanded(self, expanded: bool) -> None:
+        self._navigation_expanded = expanded
         self._activity_bar.setFixedWidth(
             self._EXPANDED_RAIL_WIDTH if expanded else self._RAIL_WIDTH
         )
@@ -498,9 +625,6 @@ class Sidebar(QWidget):
             f"{accessible_action} page navigation"
         )
         self._navigation_toggle.setToolTip(f"{accessible_action} navigation")
-        self._update_window_width(
-            animate=not self._navigation_toggle.keyboard_activation
-        )
 
     def _select_page(
         self,
@@ -539,6 +663,7 @@ class Sidebar(QWidget):
         elif self._active_page == page_key:
             self._active_page = None
 
+        self._session.update_sidebar("active_page", self._active_page)
         self._update_window_width(animate=not source.keyboard_activation)
 
     def _animate_page_transition(self, previous_image: QPixmap) -> None:

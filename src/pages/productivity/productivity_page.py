@@ -160,6 +160,9 @@ class ProductivityPage(QFrame):
         self._refresh_note_days()
         self._update_notes_button()
 
+    def restore_open_windows(self) -> None:
+        self._windows.restore_open_windows()
+
     def _open_calendar(self) -> None:
         self._windows.open_calendar()
 

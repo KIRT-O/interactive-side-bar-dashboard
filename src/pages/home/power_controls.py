@@ -24,9 +24,9 @@ class PowerControlsTile(HomeToolTile):
             parent=parent,
         )
         self._power_window: PowerControlsWindow | None = None
-        self.clicked.connect(self._open_power_controls)
+        self.clicked.connect(lambda: self.open_window())
 
-    def _open_power_controls(self) -> None:
+    def open_window(self, animate: bool = True) -> None:
         if self._power_window is None:
             window = PowerControlsWindow(
                 self._theme_service,
@@ -36,7 +36,7 @@ class PowerControlsTile(HomeToolTile):
             self._power_window = window
 
         self._power_window.show_floating(
-            animate=not self.keyboard_activation
+            animate=animate and not self.keyboard_activation
         )
 
     def _power_window_destroyed(self, _object: object = None) -> None:

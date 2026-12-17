@@ -1,5 +1,10 @@
 from PySide6.QtCore import QObject, QPropertyAnimation, QSize, Qt
-from PySide6.QtGui import QGuiApplication, QKeyEvent, QMouseEvent
+from PySide6.QtGui import (
+    QCloseEvent,
+    QGuiApplication,
+    QKeyEvent,
+    QMouseEvent,
+)
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -10,10 +15,18 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from src.components.AlwaysOnTopButton import (
+    AlwaysOnTopButton,
+    apply_always_on_top,
+)
 from src.components.CursorSpotlight import CursorSpotlightOverlay
 from src.components.ThemeReveal import reveal_theme_change
 from src.components.WindowResizeHandles import WindowResizeHandles
 from src.services.ThemeService import ThemeService
+from src.services.WindowSessionService import (
+    available_window_geometry,
+    get_window_session,
+)
 from src.services.motion import (
     FLOATING_WINDOW_ENTER_DURATION_MS,
     create_opacity_animation,
@@ -54,12 +67,17 @@ class FloatingToolWindow(QMainWindow):
         title: str,
         status_text: str,
         parent: QWidget | None = None,
+        window_id: str | None = None,
     ) -> None:
         super().__init__(
             parent,
             Qt.WindowType.Window | Qt.WindowType.FramelessWindowHint,
         )
         self._theme_service = theme_service
+        self._session = get_window_session()
+        self._session_id = window_id
+        if self._session_id is not None:
+            self._session.register_window(self._session_id, self)
         self._window_animations: list[QPropertyAnimation] = []
         self.setWindowTitle(title)
         self.setProperty("floatingToolWindow", True)
@@ -95,6 +113,14 @@ class FloatingToolWindow(QMainWindow):
         self.status_label.setObjectName("floatingToolStatus")
         header_layout.addWidget(self.status_label)
 
+        self.pin_button = AlwaysOnTopButton(
+            title,
+            "floatingToolPinButton",
+            self.header,
+        )
+        self.pin_button.toggled.connect(self._on_pin_toggled)
+        header_layout.addWidget(self.pin_button)
+
         self.close_button = QPushButton("×", self.header)
         self.close_button.setObjectName("floatingToolCloseButton")
         self.close_button.setAccessibleName(f"Close {title}")
@@ -112,6 +138,20 @@ class FloatingToolWindow(QMainWindow):
             theme_service,
         )
         self._resize_handles = WindowResizeHandles(self)
+        if self._session_id is not None:
+            pinned = self._session.window_always_on_top(self._session_id)
+            self.pin_button.blockSignals(True)
+            self.pin_button.setChecked(pinned)
+            self.pin_button.blockSignals(False)
+            self.pin_button.update_labels()
+            if pinned:
+                apply_always_on_top(self, True)
+
+    def _on_pin_toggled(self, checked: bool) -> None:
+        apply_always_on_top(self, checked)
+        self.pin_button.update_labels()
+        if self._session_id is not None:
+            self._session.save_always_on_top(self._session_id, checked)
 
     def show_floating(self, animate: bool = True) -> None:
         if self.isVisible():
@@ -136,27 +176,61 @@ class FloatingToolWindow(QMainWindow):
             -self._SCREEN_MARGIN,
             -self._SCREEN_MARGIN,
         )
-        if self._DEFAULT_SIZE is not None:
+        saved_geometry = (
+            self._session.window_geometry(self._session_id)
+            if self._session_id is not None
+            else None
+        )
+        restored = (
+            available_window_geometry(saved_geometry, available)
+            if saved_geometry is not None
+            else None
+        )
+        if restored is not None:
+            x = restored.x()
+            y = restored.y()
+            width = restored.width()
+            height = restored.height()
+        elif self._DEFAULT_SIZE is not None:
             width = min(self._DEFAULT_SIZE[0], bounds.width())
             height = min(self._DEFAULT_SIZE[1], bounds.height())
-        else:
+            y = bounds.top() + (bounds.height() - height) // 2
+            if owner is None or not owner.frameGeometry().isValid():
+                x = bounds.left() + (bounds.width() - width) // 2
+            else:
+                owner_bounds = owner.frameGeometry()
+                space_right = (
+                    bounds.right()
+                    - owner_bounds.right()
+                    - self._SIDEBAR_GAP
+                )
+                space_left = (
+                    owner_bounds.left()
+                    - bounds.left()
+                    - self._SIDEBAR_GAP
+                )
+                if space_right >= space_left:
+                    x = owner_bounds.right() + self._SIDEBAR_GAP + 1
+                    width = min(
+                        width,
+                        max(1, round(space_right * self._VISIBLE_EDGE_RATIO)),
+                    )
+                else:
+                    width = min(
+                        width,
+                        max(1, round(space_left * self._VISIBLE_EDGE_RATIO)),
+                    )
+                    x = owner_bounds.left() - self._SIDEBAR_GAP - width
+        elif owner is not None and owner.frameGeometry().isValid():
             width = max(1, round(bounds.width() * self._WINDOW_SIZE_RATIO))
             height = max(1, round(bounds.height() * self._WINDOW_SIZE_RATIO))
-        y = bounds.top() + (bounds.height() - height) // 2
-
-        if owner is None or not owner.frameGeometry().isValid():
-            x = bounds.left() + (bounds.width() - width) // 2
-        else:
+            y = bounds.top() + (bounds.height() - height) // 2
             owner_bounds = owner.frameGeometry()
             space_right = (
-                bounds.right()
-                - owner_bounds.right()
-                - self._SIDEBAR_GAP
+                bounds.right() - owner_bounds.right() - self._SIDEBAR_GAP
             )
             space_left = (
-                owner_bounds.left()
-                - bounds.left()
-                - self._SIDEBAR_GAP
+                owner_bounds.left() - bounds.left() - self._SIDEBAR_GAP
             )
             if space_right >= space_left:
                 x = owner_bounds.right() + self._SIDEBAR_GAP + 1
@@ -170,6 +244,11 @@ class FloatingToolWindow(QMainWindow):
                     max(1, round(space_left * self._VISIBLE_EDGE_RATIO)),
                 )
                 x = owner_bounds.left() - self._SIDEBAR_GAP - width
+        else:
+            width = max(1, round(bounds.width() * self._WINDOW_SIZE_RATIO))
+            height = max(1, round(bounds.height() * self._WINDOW_SIZE_RATIO))
+            y = bounds.top() + (bounds.height() - height) // 2
+            x = bounds.left() + (bounds.width() - width) // 2
 
         self._apply_resize_limits(width, height)
         self.setGeometry(x, y, width, height)
@@ -179,6 +258,8 @@ class FloatingToolWindow(QMainWindow):
         self.show()
         self.raise_()
         self.activateWindow()
+        if self._session_id is not None:
+            self._session.set_window_open(self._session_id, True)
         if animate_entrance:
             self._animate_window_entrance()
 
@@ -202,6 +283,12 @@ class FloatingToolWindow(QMainWindow):
             self.close()
             return
         super().keyPressEvent(event)
+
+    def closeEvent(self, event: QCloseEvent) -> None:
+        if self._session_id is not None:
+            self._session.save_geometry(self._session_id, self.geometry())
+            self._session.set_window_open(self._session_id, False)
+        super().closeEvent(event)
 
     def _apply_window_theme(self, _theme_key: str = "") -> None:
         reveal_theme_change(

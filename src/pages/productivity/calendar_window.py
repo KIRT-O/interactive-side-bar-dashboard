@@ -28,6 +28,7 @@ class CalendarWindow(FloatingToolWindow):
             "Calendar",
             "STREAK",
             parent,
+            window_id="productivity.calendar",
         )
         self.setObjectName("calendarWindow")
         self.setAccessibleName("Floating streak calendar")

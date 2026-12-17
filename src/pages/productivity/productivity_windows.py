@@ -11,6 +11,7 @@ from src.pages.productivity.notes_panel import NotesPanel
 from src.services.NoteService import NoteService
 from src.services.StreakService import StreakService
 from src.services.ThemeService import ThemeService
+from src.services.WindowSessionService import get_window_session
 
 
 # Opens and owns the floating Calendar and Note windows for the page.
@@ -39,6 +40,19 @@ class ProductivityWindows(QObject):
         application = QApplication.instance()
         if application is not None:
             application.aboutToQuit.connect(self._flush_notes)
+
+    def restore_open_windows(self) -> None:
+        session = get_window_session()
+        if session.was_window_open("productivity.calendar"):
+            self.open_calendar(animate=False)
+        prefix = "productivity.note."
+        for window_id in session.open_window_ids(prefix):
+            try:
+                day = date.fromisoformat(window_id.removeprefix(prefix))
+            except ValueError:
+                continue
+            if self._note_service.has_note(day):
+                self.open_note(day, animate=False)
 
     def open_calendar(self, animate: bool = True) -> None:
         if self._calendar_window is None:
@@ -95,9 +109,14 @@ class ProductivityWindows(QObject):
                     self._forget_note_window(note_day, note_window)
                 )
             )
+            window_id = f"productivity.note.{day.isoformat()}"
+            has_saved_geometry = get_window_session().has_saved_geometry(
+                window_id
+            )
             self._note_windows[day] = window
             window.show_floating(animate=animate)
-            self._cascade(window, index)
+            if not has_saved_geometry:
+                self._cascade(window, index)
         else:
             window.show_floating(animate=animate)
         if focus:

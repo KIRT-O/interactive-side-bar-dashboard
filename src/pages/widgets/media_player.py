@@ -19,6 +19,10 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from src.components.AlwaysOnTopButton import (
+    AlwaysOnTopButton,
+    apply_always_on_top,
+)
 from src.components.CursorSpotlight import CursorSpotlightOverlay
 from src.components.HomeToolTile import HomeToolTile
 from src.components.ThemeReveal import reveal_theme_change
@@ -28,6 +32,10 @@ from src.services.MediaSessionService import (
     MediaSessionSnapshot,
 )
 from src.services.ThemeService import ThemeService
+from src.services.WindowSessionService import (
+    available_window_geometry,
+    get_window_session,
+)
 from src.services.motion import (
     FEEDBACK_FADE_DURATION_MS,
     PAGE_TRANSITION_DURATION_MS,
@@ -234,6 +242,7 @@ class _MediaControlButton(QPushButton):
 class MediaPlayerWindow(QWidget):
     _WINDOW_SIZE = (560, 270)
     _MINIMUM_SIZE = (442, 260)
+    _SESSION_ID = "widgets.media_player"
 
     def __init__(
         self,
@@ -253,6 +262,8 @@ class MediaPlayerWindow(QWidget):
         self.setMaximumSize(*self._WINDOW_SIZE)
         self.setMinimumSize(*self._MINIMUM_SIZE)
         self._theme_service = theme_service
+        self._session = get_window_session()
+        self._session.register_window(self._SESSION_ID, self)
         self._media_service = media_service or MediaSessionService(self)
         self._current_snapshot: MediaSessionSnapshot | None = None
         self._persistent_error = False
@@ -268,6 +279,13 @@ class MediaPlayerWindow(QWidget):
             theme_service,
         )
         self._resize_handles = WindowResizeHandles(self)
+        pinned = self._session.window_always_on_top(self._SESSION_ID)
+        self.pin_button.blockSignals(True)
+        self.pin_button.setChecked(pinned)
+        self.pin_button.blockSignals(False)
+        self.pin_button.update_labels()
+        if pinned:
+            apply_always_on_top(self, True)
         self._media_service.start()
 
     def _build_content(self) -> None:
@@ -305,6 +323,14 @@ class MediaPlayerWindow(QWidget):
         )
         drag_layout.addWidget(self._playback_state)
         header.addWidget(self._drag_region, 1)
+
+        self.pin_button = AlwaysOnTopButton(
+            "Media Player",
+            "mediaPlayerPinButton",
+            self._surface,
+        )
+        self.pin_button.toggled.connect(self._toggle_always_on_top)
+        header.addWidget(self.pin_button)
 
         close_button = QPushButton("X", self._surface)
         close_button.setObjectName("mediaPlayerCloseButton")
@@ -447,6 +473,11 @@ class MediaPlayerWindow(QWidget):
             self._media_panel,
         )
 
+    def _toggle_always_on_top(self, checked: bool) -> None:
+        apply_always_on_top(self, checked)
+        self.pin_button.update_labels()
+        self._session.save_always_on_top(self._SESSION_ID, checked)
+
     def show_player(self) -> None:
         if not self.isVisible():
             parent = self.parentWidget()
@@ -458,17 +489,27 @@ class MediaPlayerWindow(QWidget):
                 raise RuntimeError("A display is required to show Media Player.")
 
             bounds = screen.availableGeometry()
-            width = min(self.width(), bounds.width())
-            height = min(self.height(), bounds.height())
-            self.setGeometry(
-                bounds.center().x() - width // 2,
-                bounds.center().y() - height // 2,
-                width,
-                height,
+            saved_geometry = self._session.window_geometry(self._SESSION_ID)
+            restored = (
+                available_window_geometry(saved_geometry, bounds)
+                if saved_geometry is not None
+                else None
             )
+            if restored is not None:
+                self.setGeometry(restored)
+            else:
+                width = min(self.width(), bounds.width())
+                height = min(self.height(), bounds.height())
+                self.setGeometry(
+                    bounds.center().x() - width // 2,
+                    bounds.center().y() - height // 2,
+                    width,
+                    height,
+                )
         self.show()
         self.raise_()
         self.activateWindow()
+        self._session.set_window_open(self._SESSION_ID, True)
 
     def closeEvent(self, event: QCloseEvent) -> None:
         if not self._media_service.stop():
@@ -477,6 +518,8 @@ class MediaPlayerWindow(QWidget):
             )
             event.ignore()
             return
+        self._session.save_geometry(self._SESSION_ID, self.geometry())
+        self._session.set_window_open(self._SESSION_ID, False)
         super().closeEvent(event)
 
     def _render_snapshot(
@@ -629,6 +672,12 @@ class MediaPlayerTile(HomeToolTile):
             window.destroyed.connect(self._media_window_destroyed)
             self._media_window = window
         self._media_window.show_player()
+
+    def restore_open_windows(self) -> None:
+        if get_window_session().was_window_open(
+            MediaPlayerWindow._SESSION_ID
+        ):
+            self._open_media_player()
 
     def _media_window_destroyed(self, _object: object = None) -> None:
         self._media_window = None

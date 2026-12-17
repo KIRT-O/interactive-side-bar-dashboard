@@ -34,6 +34,7 @@ class NoteWindow(FloatingToolWindow):
             title,
             "MARKDOWN",
             parent,
+            window_id=f"productivity.note.{day.isoformat()}",
         )
         self.setObjectName("noteWindow")
         self.setAccessibleName(f"Note for {title}")

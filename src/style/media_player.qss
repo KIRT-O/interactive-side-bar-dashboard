@@ -57,6 +57,36 @@ QPushButton#mediaPlayerCloseButton:focus {
     border-color: @ACCENT@;
 }
 
+QPushButton#mediaPlayerPinButton {
+    background-color: rgba(@ACCENT_RGB@, 18);
+    border: 1px solid rgba(@ACCENT_RGB@, 65);
+    border-radius: 10px;
+    color: @TEXT_SECONDARY@;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    min-width: 44px;
+    max-width: 44px;
+    min-height: 32px;
+    max-height: 32px;
+    padding: 0;
+}
+
+QPushButton#mediaPlayerPinButton:hover {
+    background-color: @ACCENT_HOVER@;
+    border-color: @ACCENT@;
+}
+
+QPushButton#mediaPlayerPinButton:checked {
+    background-color: @ACCENT_SURFACE@;
+    border-color: @ACCENT@;
+    color: @ACCENT@;
+}
+
+QPushButton#mediaPlayerPinButton:focus {
+    border-color: @ACCENT@;
+}
+
 QLabel#mediaPlayerStateTitle {
     color: @TEXT_HEADING@;
     font-size: 20px;

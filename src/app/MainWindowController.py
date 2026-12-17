@@ -1,6 +1,7 @@
 from collections.abc import Callable
 from PySide6.QtCore import (
     QAbstractAnimation,
+    QEvent,
     QObject,
     QPoint,
     QRect,
@@ -10,10 +11,12 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QWidget
 
+from src.components.AlwaysOnTopButton import apply_always_on_top
 from src.components.ThemeReveal import reveal_theme_change
 from src.components.WindowResizeHandles import WindowResizeHandles
 from src.services.SidebarPlacementService import SidebarPlacementService
 from src.services.ThemeService import ThemeService
+from src.services.WindowSessionService import WindowSessionService
 from src.services.motion import (
     PANEL_COLLAPSE_DURATION_MS,
     PANEL_EXPAND_DURATION_MS,
@@ -32,11 +35,13 @@ class MainWindowController(QObject):
         window: QWidget,
         theme_service: ThemeService,
         placement_service: SidebarPlacementService,
+        session_service: WindowSessionService | None = None,
     ) -> None:
         super().__init__(window)
         self._window = window
         self._theme_service = theme_service
         self._placement_service = placement_service
+        self._session_service = session_service or WindowSessionService()
         self._docked = True
         self._dock_geometry: QRect | None = None
         self._pending_width: int | None = None
@@ -62,6 +67,7 @@ class MainWindowController(QObject):
         )
         self._apply_stylesheet()
         self._resize_handles = WindowResizeHandles(self._window)
+        self._window.installEventFilter(self)
         self._width_animation = QVariantAnimation(self)
         self._width_animation.valueChanged.connect(self._apply_animated_width)
         self._width_animation.finished.connect(self._finish_width_animation)
@@ -70,12 +76,60 @@ class MainWindowController(QObject):
         self._window.setMaximumWidth(
             round(self._RAIL_WIDTH * self._WIDTH_RESIZE_LIMIT_RATIO)
         )
-        self._window.resize(self._RAIL_WIDTH, self._screen_geometry.height())
+        saved_height = self._session_service.sidebar_value("height", None)
+        height = self._screen_geometry.height()
+        if isinstance(saved_height, int):
+            height = max(
+                self._window.minimumHeight(),
+                min(saved_height, self._screen_geometry.height()),
+            )
+        self._window.resize(self._RAIL_WIDTH, height)
         self._window.move(
             self._screen_geometry.left(), self._screen_geometry.top()
         )
-        self._align_to_edge(self._placement_service.edge, self._screen_geometry)
-        self._docked = True
+        self._restore_geometry()
+        if self._session_service.sidebar_value("always_on_top", False):
+            apply_always_on_top(self._window, True)
+
+    def _restore_geometry(self) -> None:
+        geometry = self._available_geometry()
+        docked = bool(
+            self._session_service.sidebar_value("docked", True)
+        )
+        saved_y = self._session_service.sidebar_value("y", None)
+        saved_x = self._session_service.sidebar_value("x", None)
+        if docked:
+            self._docked = True
+            self._align_to_edge(self._placement_service.edge, geometry)
+            if isinstance(saved_y, int):
+                self._window.move(
+                    self._window.x(),
+                    self._clamp_vertical(saved_y, geometry),
+                )
+        else:
+            self._docked = False
+            self._dock_geometry = None
+            x = saved_x if isinstance(saved_x, int) else geometry.left()
+            y = saved_y if isinstance(saved_y, int) else geometry.top()
+            self._window.move(
+                self._clamp_horizontal(x, geometry),
+                self._clamp_vertical(y, geometry),
+            )
+        self._save_sidebar_position()
+
+    def _clamp_vertical(self, y: int, geometry: QRect) -> int:
+        visible = min(80, self._window.height())
+        return max(
+            geometry.top() - self._window.height() + visible,
+            min(y, geometry.bottom() - visible + 1),
+        )
+
+    def _clamp_horizontal(self, x: int, geometry: QRect) -> int:
+        visible = min(self._RAIL_WIDTH, self._window.width())
+        return max(
+            geometry.left() - self._window.width() + visible,
+            min(x, geometry.right() - visible + 1),
+        )
 
     def _apply_stylesheet(self) -> None:
         self._window.setStyleSheet(self._theme_service.stylesheet())
@@ -127,6 +181,7 @@ class MainWindowController(QObject):
 
     def move_window(self, position: QPoint) -> None:
         self._window.move(position)
+        self._save_sidebar_position()
 
     def finish_drag(self) -> None:
         geometry = self._available_geometry()
@@ -146,10 +201,29 @@ class MainWindowController(QObject):
         else:
             self._docked = False
             self._dock_geometry = None
+        self._save_sidebar_position()
+
+    def _save_sidebar_position(self) -> None:
+        self._session_service.update_sidebar("docked", self._docked)
+        self._session_service.update_sidebar("x", self._window.x())
+        self._session_service.update_sidebar("y", self._window.y())
+        self._session_service.update_sidebar(
+            "height", self._window.height()
+        )
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if watched is self._window and event.type() == QEvent.Type.Resize:
+            self._save_sidebar_position()
+        return super().eventFilter(watched, event)
+
+    def set_always_on_top(self, enabled: bool) -> None:
+        apply_always_on_top(self._window, enabled)
+        self._session_service.update_sidebar("always_on_top", enabled)
 
     def _on_edge_changed(self, edge: str) -> None:
         self._docked = True
         self._align_to_edge(edge, self._available_geometry())
+        self._save_sidebar_position()
 
     def _available_geometry(self) -> QRect:
         screen = self._window.screen()
