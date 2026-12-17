@@ -200,12 +200,19 @@ class WindowSessionService(QObject):
         return windows
 
     def _snapshot_visible_windows(self) -> None:
-        for window_id, reference in self._live_windows.items():
+        for window_id, reference in list(self._live_windows.items()):
             window = reference()
-            if window is None or not window.isVisible():
+            try:
+                visible = window is not None and window.isVisible()
+                if not visible:
+                    continue
+                geometry = QRect(window.geometry())
+            except RuntimeError:
+                # The C++ object was already deleted (WA_DeleteOnClose).
+                self._live_windows.pop(window_id, None)
                 continue
             updates = self._window_updates.setdefault(window_id, {})
-            updates["geometry"] = QRect(window.geometry())
+            updates["geometry"] = geometry
             updates["open"] = True
 
     def _window_value(

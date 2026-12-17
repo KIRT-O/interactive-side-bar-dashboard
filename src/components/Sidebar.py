@@ -20,6 +20,7 @@ from PySide6.QtGui import (
     QPen,
     QPixmap,
     QRadialGradient,
+    QTransform,
 )
 from PySide6.QtWidgets import (
     QBoxLayout,
@@ -402,14 +403,36 @@ class Sidebar(QWidget):
                 Qt.PenJoinStyle.RoundJoin,
             )
         )
-        painter.drawLine(4, 15, 14, 15)
-        path = QPainterPath()
-        path.moveTo(9, 12)
-        path.lineTo(9, 4)
-        path.moveTo(5, 8)
-        path.lineTo(9, 4)
-        path.lineTo(13, 8)
-        painter.drawPath(path)
+        # Upright push-pin outline in a 24-unit box, scaled into 18px and tilted.
+        pin = QPainterPath()
+        pin.moveTo(9.4, 5.5)
+        pin.lineTo(9.4, 4.2)
+        pin.quadTo(9.4, 1.8, 12, 1.8)
+        pin.quadTo(14.6, 1.8, 14.6, 4.2)
+        pin.lineTo(14.6, 5.5)
+        pin.lineTo(14.6, 11.0)
+        pin.quadTo(14.6, 12.0, 16.0, 12.7)
+        pin.lineTo(17.0, 13.3)
+        pin.quadTo(18.0, 13.8, 18.0, 15.0)
+        pin.lineTo(18.0, 15.6)
+        pin.quadTo(18.0, 17.2, 16.4, 17.2)
+        pin.lineTo(7.6, 17.2)
+        pin.quadTo(6.0, 17.2, 6.0, 15.6)
+        pin.lineTo(6.0, 15.0)
+        pin.quadTo(6.0, 13.8, 7.0, 13.3)
+        pin.lineTo(8.0, 12.7)
+        pin.quadTo(9.4, 12.0, 9.4, 11.0)
+        pin.closeSubpath()
+        pin.moveTo(12.0, 17.2)
+        pin.lineTo(12.0, 22.5)
+
+        transform = QTransform()
+        transform.translate(9.0, 9.0)
+        transform.rotate(45.0)
+        transform.scale(0.66, 0.66)
+        transform.translate(-12.0, -12.15)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawPath(transform.map(pin))
         painter.end()
         return pixmap
 
