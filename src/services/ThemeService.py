@@ -74,16 +74,16 @@ _SURFACE_STYLES = {
         "card_border_color": "rgba(@ACCENT_RGB@, 38)",
         "panel_border_color": "rgba(@ACCENT_RGB@, 90)",
     },
-    # Clear glass look: true see-through neutral veils with white borders.
+    # Clear glass look: true see-through neutral veils with accent borders.
     # No color wash and no blur, so the desktop behind shows through.
     "clear": {
         "surface_background": "rgba(8, 11, 20, 148)",
         "card_background": "rgba(16, 22, 36, 166)",
         "panel_background": "rgba(12, 16, 28, 200)",
-        "surface_border": "1px solid rgba(255, 255, 255, 100)",
-        "surface_border_color": "rgba(255, 255, 255, 110)",
-        "card_border_color": "rgba(255, 255, 255, 56)",
-        "panel_border_color": "rgba(255, 255, 255, 92)",
+        "surface_border": "1px solid rgba(@ACCENT_RGB@, 100)",
+        "surface_border_color": "rgba(@ACCENT_RGB@, 110)",
+        "card_border_color": "rgba(@ACCENT_RGB@, 56)",
+        "panel_border_color": "rgba(@ACCENT_RGB@, 92)",
     },
     "glassmorphism": {
         "surface_background": (

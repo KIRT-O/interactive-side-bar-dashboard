@@ -50,8 +50,9 @@ A translucent, layered surface style that keeps your accent color.
 ### Clear Glass surface style
 Clear Glass makes the window see-through glass. The desktop behind shows
 through the window without blur, so other windows stay visible behind it.
-The glass has neutral white borders and no color wash. The selected theme
-color stays on the buttons and highlights. Qt draws the whole look, so moving
+The glass borders use the selected theme color and it has no color wash.
+The theme color stays on the buttons, borders and highlights. Pick
+Monochrome for white borders. Qt draws the whole look, so moving
 and resizing the window stay smooth and the window still appears in
 screenshots and screen sharing.
 

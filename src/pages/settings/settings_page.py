@@ -94,8 +94,8 @@ class SettingsPage(QWidget):
         surface_description = QLabel(
             "Glassmorphism adds layered, translucent surfaces and soft "
             "highlights. Clear Glass makes the window see-through glass "
-            "with neutral white borders. It has no color wash; the theme "
-            "color stays on the buttons and highlights.",
+            "with borders in your theme color. It has no color wash; the "
+            "theme color stays on the buttons, borders and highlights.",
             content,
         )
         surface_description.setObjectName("settingsDescription")
