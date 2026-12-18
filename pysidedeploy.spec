@@ -106,7 +106,7 @@ macos.permissions =
 mode = standalone
 
 # specify any extra nuitka arguments
-extra_args = --quiet --noinclude-qt-translations --assume-yes-for-downloads --include-data-dir=src/style=src/style --windows-console-mode=disable --include-package-data=winrt.windows.foundation --include-package-data=winrt.windows.foundation.collections --include-package-data=winrt.windows.media.control --include-package-data=winrt.windows.storage.streams --output-filename=InteractiveSideBar.exe
+extra_args = --quiet --noinclude-qt-translations --assume-yes-for-downloads --include-data-dir=src/style=src/style --windows-console-mode=disable --include-package-data=winrt.windows.foundation --include-package-data=winrt.windows.foundation.collections --include-package-data=winrt.windows.media.control --include-package-data=winrt.windows.storage.streams --include-package-data=soundcard --output-filename=InteractiveSideBar.exe
 
 [buildozer]
 
