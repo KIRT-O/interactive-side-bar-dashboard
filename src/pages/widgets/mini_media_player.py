@@ -42,6 +42,7 @@ from src.services.AudioSpectrumService import (
 from src.services.MediaSessionService import (
     MediaSessionService,
     MediaSessionSnapshot,
+    get_media_session_service,
 )
 from src.services.ThemeService import ThemeService
 from src.services.WindowSessionService import (
@@ -60,13 +61,21 @@ class _MiniArtwork(QWidget):
         super().__init__(parent)
         self._theme_service = theme_service
         self._pixmap = QPixmap()
+        self._scaled_pixmap = QPixmap()
+        self._artwork_data: bytes | None = None
+        self._artwork_loaded = False
         self.setObjectName("miniMediaArtwork")
         self.setAccessibleName("Album artwork")
         self.setFixedSize(42, 42)
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
 
     def set_artwork(self, artwork_data: bytes | None) -> None:
+        if self._artwork_loaded and artwork_data == self._artwork_data:
+            return
+        self._artwork_loaded = True
+        self._artwork_data = artwork_data
         self._pixmap = QPixmap()
+        self._scaled_pixmap = QPixmap()
         if artwork_data:
             self._pixmap.loadFromData(artwork_data)
         self.setToolTip(
@@ -85,11 +94,16 @@ class _MiniArtwork(QWidget):
         clip.addRoundedRect(rect, radius, radius)
         painter.setClipPath(clip)
         if not self._pixmap.isNull():
-            scaled = self._pixmap.scaled(
-                self.size(),
-                Qt.AspectRatioMode.KeepAspectRatioByExpanding,
-                Qt.TransformationMode.SmoothTransformation,
-            )
+            if (
+                self._scaled_pixmap.isNull()
+                or self._scaled_pixmap.size() != self.size()
+            ):
+                self._scaled_pixmap = self._pixmap.scaled(
+                    self.size(),
+                    Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+                    Qt.TransformationMode.SmoothTransformation,
+                )
+            scaled = self._scaled_pixmap
             x = (self.width() - scaled.width()) // 2
             y = (self.height() - scaled.height()) // 2
             painter.drawPixmap(x, y, scaled)
@@ -124,7 +138,10 @@ class _ElidedLabel(QLabel):
         self._full_text = ""
 
     def setText(self, text: str) -> None:
-        self._full_text = text or ""
+        new_text = text or ""
+        if new_text == self._full_text:
+            return
+        self._full_text = new_text
         self.setToolTip(self._full_text)
         self._apply_elision()
 
@@ -306,7 +323,9 @@ class MiniMediaPlayerWindow(QWidget):
         self._theme_service = theme_service
         self._session = get_window_session()
         self._session.register_window(self._SESSION_ID, self)
-        self._media_service = media_service or MediaSessionService(self)
+        self._media_service = (
+            media_service or get_media_session_service()
+        )
         self._current_snapshot: MediaSessionSnapshot | None = None
         self._persistent_error = False
         self._build_content()

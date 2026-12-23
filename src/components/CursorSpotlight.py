@@ -15,6 +15,7 @@ from PySide6.QtGui import (
     QPaintEvent,
     QPainter,
     QPainterPath,
+    QPixmap,
     QRadialGradient,
 )
 from PySide6.QtWidgets import QWidget
@@ -22,6 +23,51 @@ from PySide6.QtWidgets import QWidget
 from src.services.ThemeService import ThemeService
 
 SPOTLIGHT_RADIUS = 180
+_SPOTLIGHT_PIXMAP_LIMIT = 16
+_SPOTLIGHT_PIXMAPS: dict[tuple[int, int, int, int, int], QPixmap] = {}
+
+
+# The glow depends only on the accent color and the radius, so it is rendered
+# once and reused for every pointer move and repaint.
+def _spotlight_pixmap(color: QColor, radius: int, ratio: float) -> QPixmap:
+    key = (
+        color.red(),
+        color.green(),
+        color.blue(),
+        radius,
+        round(ratio * 100),
+    )
+    cached = _SPOTLIGHT_PIXMAPS.get(key)
+    if cached is not None:
+        return cached
+
+    size = max(1, round(radius * 2 * ratio))
+    pixmap = QPixmap(size, size)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    pixmap.setDevicePixelRatio(ratio)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    glow = QRadialGradient(
+        QPointF(radius, radius),
+        radius,
+    )
+    center = QColor(color)
+    center.setAlpha(24)
+    edge = QColor(color)
+    edge.setAlpha(0)
+    glow.setColorAt(0, center)
+    glow.setColorAt(
+        0.55,
+        QColor(center.red(), center.green(), center.blue(), 10),
+    )
+    glow.setColorAt(1, edge)
+    painter.fillRect(0, 0, radius * 2, radius * 2, glow)
+    painter.end()
+
+    if len(_SPOTLIGHT_PIXMAPS) >= _SPOTLIGHT_PIXMAP_LIMIT:
+        _SPOTLIGHT_PIXMAPS.clear()
+    _SPOTLIGHT_PIXMAPS[key] = pixmap
+    return pixmap
 
 
 def spotlight_damage_rect(
@@ -65,18 +111,18 @@ def paint_cursor_spotlight(
     painter.setCompositionMode(
         QPainter.CompositionMode.CompositionMode_Screen
     )
-    glow = QRadialGradient(QPointF(position), SPOTLIGHT_RADIUS)
-    center = QColor(color)
-    center.setAlpha(24)
-    edge = QColor(color)
-    edge.setAlpha(0)
-    glow.setColorAt(0, center)
-    glow.setColorAt(
-        0.55,
-        QColor(center.red(), center.green(), center.blue(), 10),
+    glow = _spotlight_pixmap(
+        color,
+        SPOTLIGHT_RADIUS,
+        widget.devicePixelRatioF(),
     )
-    glow.setColorAt(1, edge)
-    painter.fillRect(widget.rect(), glow)
+    painter.drawPixmap(
+        QPointF(
+            position.x() - SPOTLIGHT_RADIUS,
+            position.y() - SPOTLIGHT_RADIUS,
+        ),
+        glow,
+    )
     painter.end()
 
 

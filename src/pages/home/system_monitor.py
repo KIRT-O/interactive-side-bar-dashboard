@@ -63,6 +63,7 @@ class _MetricCard(QFrame):
         self._state_label.setObjectName("metricCardState")
         self._state_label.setProperty("available", False)
         header.addWidget(self._state_label)
+        self._available: bool | None = None
         layout.addLayout(header)
 
         title_label = QLabel(title, self)
@@ -75,6 +76,9 @@ class _MetricCard(QFrame):
         layout.addLayout(self.content_layout, 1)
 
     def set_available(self, available: bool) -> None:
+        if available == self._available:
+            return
+        self._available = available
         self._state_label.setText("LIVE" if available else "UNAVAILABLE")
         self._state_label.setProperty(
             "available",
@@ -180,37 +184,55 @@ class HardwareInfoWindow(FloatingToolWindow):
                 for effect in self._card_entrance_effects:
                     effect.setOpacity(1.0)
                 return
-            for index, effect in enumerate(self._card_entrance_effects):
+            for index, (card, effect) in enumerate(
+                zip(self._cards, self._card_entrance_effects)
+            ):
                 if index == 0:
-                    self._animate_opacity(
-                        effect,
-                        b"opacity",
-                        FLOATING_WINDOW_ENTER_DURATION_MS,
-                    )
+                    self._start_card_entrance(card, effect)
                     continue
                 timer = QTimer(self)
                 timer.setSingleShot(True)
                 timer.timeout.connect(
-                    lambda target=effect, entrance_timer=timer: (
-                        self._start_card_entrance(
-                            target,
-                            entrance_timer,
-                        )
+                    lambda target_card=card,
+                    target_effect=effect,
+                    entrance_timer=timer: self._start_card_entrance(
+                        target_card,
+                        target_effect,
+                        entrance_timer,
                     )
                 )
                 timer.start(index * METRIC_CARD_STAGGER_MS)
 
     def _start_card_entrance(
         self,
+        card: QWidget,
         effect: QGraphicsOpacityEffect,
-        timer: QTimer,
+        timer: QTimer | None = None,
     ) -> None:
-        self._animate_opacity(
+        animation = self._animate_opacity(
             effect,
             b"opacity",
             FLOATING_WINDOW_ENTER_DURATION_MS,
         )
-        timer.deleteLater()
+        animation.finished.connect(
+            lambda: QTimer.singleShot(
+                0,
+                card,
+                lambda: self._release_card_effect(card, effect),
+            )
+        )
+        if timer is not None:
+            timer.deleteLater()
+
+    @staticmethod
+    def _release_card_effect(
+        card: QWidget,
+        effect: QGraphicsOpacityEffect,
+    ) -> None:
+        # Drop the effect after the entrance fade. A live opacity effect forces
+        # every metrics repaint to render the card through an extra pixmap.
+        if card.graphicsEffect() is effect:
+            card.setGraphicsEffect(None)
 
     def _build_cards(self) -> None:
         cpu_card = _MetricCard("CPU", "Processor", self._cards_container)

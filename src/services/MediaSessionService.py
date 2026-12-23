@@ -5,7 +5,15 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
 
-from PySide6.QtCore import QObject, QThread, QTimer, Signal, Slot
+from PySide6.QtCore import (
+    QMetaObject,
+    QObject,
+    QThread,
+    QTimer,
+    Qt,
+    Signal,
+    Slot,
+)
 
 _LOGGER = logging.getLogger(__name__)
 _POLL_INTERVAL_MS = 1000
@@ -62,6 +70,8 @@ class _MediaSessionWorker(QObject):
         self._last_error: str | None = None
         self._artwork_key: tuple[str, str, str, str, int] | None = None
         self._artwork: bytes | None = None
+        self._last_snapshot: MediaSessionSnapshot | None = None
+        self._loop: asyncio.AbstractEventLoop | None = None
 
     @Slot()
     def start(self) -> None:
@@ -92,6 +102,8 @@ class _MediaSessionWorker(QObject):
             GlobalSystemMediaTransportControlsSessionPlaybackStatus
         )
         self._data_reader_type = DataReader
+        self._loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(self._loop)
         self._poll_timer = QTimer(self)
         self._poll_timer.setInterval(_POLL_INTERVAL_MS)
         self._poll_timer.timeout.connect(self.refresh)
@@ -99,12 +111,32 @@ class _MediaSessionWorker(QObject):
         self.refresh()
 
     @Slot()
+    def shutdown(self) -> None:
+        # The poll timer lives in the worker thread; stop it from there.
+        if self._poll_timer is not None:
+            self._poll_timer.stop()
+            self._poll_timer.deleteLater()
+            self._poll_timer = None
+
+    def dispose(self) -> None:
+        if self._loop is not None and not self._loop.is_running():
+            self._loop.close()
+        self._loop = None
+        asyncio.set_event_loop(None)
+
+    def _run_async(self, coroutine: Any) -> Any:
+        if self._loop is None:
+            self._loop = asyncio.new_event_loop()
+            asyncio.set_event_loop(self._loop)
+        return self._loop.run_until_complete(coroutine)
+
+    @Slot()
     def refresh(self) -> None:
         if self._session_manager_type is None:
             self.start()
             return
         try:
-            snapshot = asyncio.run(self._read_current_session())
+            snapshot = self._run_async(self._read_current_session())
         except (OSError, RuntimeError, TimeoutError) as error:
             _LOGGER.exception("Could not read the current media session.")
             self._report_error(
@@ -113,6 +145,13 @@ class _MediaSessionWorker(QObject):
             return
 
         self._last_error = None
+        if snapshot is not None and snapshot.is_playing:
+            self._last_snapshot = snapshot
+            self.snapshot_changed.emit(snapshot)
+            return
+        if snapshot == self._last_snapshot:
+            return
+        self._last_snapshot = snapshot
         self.snapshot_changed.emit(snapshot)
 
     @Slot(str)
@@ -123,7 +162,7 @@ class _MediaSessionWorker(QObject):
             )
             return
         try:
-            succeeded = asyncio.run(self._send_command(command))
+            succeeded = self._run_async(self._send_command(command))
         except (OSError, RuntimeError, TimeoutError, ValueError) as error:
             _LOGGER.exception("Could not send media command %s.", command)
             self.command_failed.emit(
@@ -329,8 +368,10 @@ class MediaSessionService(QObject):
         super().__init__(parent)
         self._thread: QThread | None = None
         self._worker: _MediaSessionWorker | None = None
+        self._active_consumers = 0
 
     def start(self) -> None:
+        self._active_consumers += 1
         if self._thread is not None:
             return
 
@@ -359,12 +400,42 @@ class MediaSessionService(QObject):
         self.error_occurred.emit("Media controls are not running.")
 
     def stop(self) -> bool:
+        self._active_consumers = max(0, self._active_consumers - 1)
+        if self._active_consumers > 0:
+            return True
         if self._thread is None or not self._thread.isRunning():
+            self._thread = None
             return True
 
+        if self._worker is not None:
+            try:
+                QMetaObject.invokeMethod(
+                    self._worker,
+                    "shutdown",
+                    Qt.ConnectionType.BlockingQueuedConnection,
+                )
+            except RuntimeError:
+                pass
         self._thread.requestInterruption()
         self._thread.quit()
         if not self._thread.wait(5000):
             _LOGGER.error("Media-session worker did not stop in time.")
             return False
+        try:
+            if self._worker is not None:
+                self._worker.dispose()
+        except RuntimeError:
+            pass
+        self._thread = None
         return True
+
+
+_SERVICE: MediaSessionService | None = None
+
+
+# Shares one WinRT poller between every media window.
+def get_media_session_service() -> MediaSessionService:
+    global _SERVICE
+    if _SERVICE is None:
+        _SERVICE = MediaSessionService()
+    return _SERVICE

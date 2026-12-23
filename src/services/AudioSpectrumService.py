@@ -7,7 +7,9 @@ from PySide6.QtCore import QObject, Signal
 _LOGGER = logging.getLogger(__name__)
 
 _SAMPLE_RATE = 48_000
-_BLOCK_FRAMES = 1024
+# Larger blocks mean fewer wakeups in the capture loop and fewer FFTs.
+# Smoothing values keep the same visual attack and release time.
+_BLOCK_FRAMES = 2048
 _BAND_COUNT = 7
 _MIN_FREQUENCY = 45.0
 _MAX_FREQUENCY = 12_000.0
@@ -15,15 +17,15 @@ _MIN_DB = -58.0
 _MAX_DB = -6.0
 _NOISE_FLOOR = 0.02
 _RESPONSE_CURVE = 0.8
-_ATTACK = 0.55
-_RELEASE = 0.12
+_ATTACK = 0.8
+_RELEASE = 0.23
 
 
-def _build_analysis() -> tuple[np.ndarray, list[np.ndarray]]:
+def _build_analysis() -> tuple[np.ndarray, np.ndarray]:
     window = np.hanning(_BLOCK_FRAMES)
     frequencies = np.fft.rfftfreq(_BLOCK_FRAMES, 1.0 / _SAMPLE_RATE)
     edges = np.geomspace(_MIN_FREQUENCY, _MAX_FREQUENCY, _BAND_COUNT + 1)
-    masks: list[np.ndarray] = []
+    bands = np.zeros((_BAND_COUNT, frequencies.shape[0]), dtype=np.float64)
     for index in range(_BAND_COUNT):
         mask = (frequencies >= edges[index]) & (
             frequencies < edges[index + 1]
@@ -34,14 +36,14 @@ def _build_analysis() -> tuple[np.ndarray, list[np.ndarray]]:
             )
             mask = np.zeros_like(frequencies, dtype=bool)
             mask[nearest] = True
-        masks.append(mask)
-    return window, masks
+        bands[index][mask] = 1.0
+    return window, bands
 
 
 def _analyze_block(
     samples: np.ndarray,
     window: np.ndarray,
-    masks: list[np.ndarray],
+    bands: np.ndarray,
 ) -> np.ndarray:
     if samples.ndim > 1:
         samples = samples.mean(axis=1)
@@ -54,9 +56,7 @@ def _analyze_block(
     spectrum = np.abs(np.fft.rfft(samples * window)) * (
         2.0 / window.sum()
     )
-    energy = np.array(
-        [np.sqrt(np.sum(spectrum[mask] ** 2)) for mask in masks]
-    )
+    energy = np.sqrt(bands @ (spectrum * spectrum))
     decibels = 20.0 * np.log10(energy + 1e-7)
     levels = np.clip(
         (decibels - _MIN_DB) / (_MAX_DB - _MIN_DB),
@@ -136,7 +136,7 @@ class AudioSpectrumService(QObject):
                 raise RuntimeError(
                     "No speaker loopback device is available."
                 )
-            window, masks = _build_analysis()
+            window, bands = _build_analysis()
             levels = np.zeros(_BAND_COUNT, dtype=np.float64)
             with microphone.recorder(
                 samplerate=_SAMPLE_RATE,
@@ -147,7 +147,7 @@ class AudioSpectrumService(QObject):
                     data = recorder.record(numframes=_BLOCK_FRAMES)
                     if data is None or len(data) == 0:
                         continue
-                    target = _analyze_block(data, window, masks)
+                    target = _analyze_block(data, window, bands)
                     rising = target > levels
                     smoothed = np.where(
                         rising,
@@ -156,9 +156,7 @@ class AudioSpectrumService(QObject):
                     )
                     levels = smoothed
                     levels[levels < _NOISE_FLOOR] = 0.0
-                    self.levels_changed.emit(
-                        tuple(float(value) for value in levels)
-                    )
+                    self.levels_changed.emit(tuple(levels.tolist()))
         except Exception as error:  # noqa: BLE001
             _LOGGER.exception("Sound capture stopped unexpectedly.")
             self.capture_failed.emit(
